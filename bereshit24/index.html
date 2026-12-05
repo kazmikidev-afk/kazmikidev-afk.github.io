@@ -728,13 +728,13 @@ function showResults(){
       <span>${t.ic} ${t.name}</span><b style="color:${p>=70?"var(--green)":"var(--red)"}">${b.r}/${b.n}</b></div>`;
   }).join("");
   // weak points
-  const weakT = TOPICS.filter(t=>byT[t.id] && byT[t.id].r/byT[t.id].n < 0.67);
+  const weakT = TOPICS.filter(t=>byT[t.id] && byT[t.id].r/byT[t.id].n < 0.6);
   const missed = quiz.answers.filter(a=>!a.ok);
   let html = "";
   if(weakT.length){
     html += `<div class="weak">📌 <b>נושאים לחיזוק:</b> ${weakT.map(t=>t.name).join(" · ")}</div>`;
   } else {
-    html += `<div class="good">✨ אין נושא חלש — כל הנושאים מעל שני שליש!</div>`;
+    html += `<div class="good">✨ אין נושא חלש — כל הנושאים 60% ומעלה!</div>`;
   }
   if(missed.length){
     html += `<div style="margin-top:8px;font-size:.85rem;font-weight:700">השאלות שהתקשיתי בהן:</div>` +
@@ -747,7 +747,7 @@ function buildSummary(){
   const total = quiz.qs.length, r = quiz.right, pct = Math.round(100*r/total);
   const name = $("r-name").value.trim();
   const byT = {}; quiz.answers.forEach(a=>{ byT[a.t]=byT[a.t]||{r:0,n:0}; byT[a.t].n++; if(a.ok)byT[a.t].r++; });
-  const weakT = TOPICS.filter(t=>byT[t.id] && byT[t.id].r/byT[t.id].n < 0.67);
+  const weakT = TOPICS.filter(t=>byT[t.id] && byT[t.id].r/byT[t.id].n < 0.6);
   const missed = quiz.answers.filter(a=>!a.ok);
   let lines = [];
   lines.push(`📝 מבחן חידון — בראשית פרק כ״ד (שליחות עבד אברהם)`);
@@ -758,7 +758,7 @@ function buildSummary(){
   TOPICS.forEach(t=>{ const b=byT[t.id]; if(b) lines.push(`• ${t.name}: ${b.r}/${b.n}`); });
   lines.push(``);
   if(weakT.length) lines.push(`📌 נושאים לחיזוק: ${weakT.map(t=>t.name).join(", ")}`);
-  else lines.push(`✨ כל הנושאים מעל שני שליש`);
+  else lines.push(`✨ כל הנושאים 60% ומעלה`);
   if(missed.length){
     lines.push(``);
     lines.push(`השאלות שהתקשיתי בהן:`);
