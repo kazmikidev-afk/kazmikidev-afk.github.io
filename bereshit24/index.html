@@ -219,7 +219,7 @@ table.cmp th{background:var(--blue); color:#fff; font-size:.8rem}
     <label class="lbl">מספר וואטסאפ של הנמען (לא חובה)</label>
     <input class="field" id="r-phone" inputmode="tel" placeholder="05X-XXXXXXX — ריק = בחירת איש קשר בוואטסאפ">
     <div class="btnrow">
-      <button class="btn green" onclick="sendWhatsApp()">🟢 שליחה בוואטסאפ</button>
+      <button class="btn green" onclick="sendWhatsApp()">💬 שליחה בוואטסאפ</button>
       <button class="btn ghost" onclick="copySummary()">📋 העתקה</button>
     </div>
     <div class="btnrow">
@@ -639,8 +639,8 @@ function renderQ(){
   $("qactions").innerHTML = "";
   quiz.tries = 0;
   const order = shuffle(q.opts.map((_,i)=>i));
-  $("qopts").innerHTML = q.opts.map((o,i)=>
-    `<button class="opt" data-i="${i}" style="display:${order.includes(i)?"block":"none"}" onclick="answer(${i},this)">${o}</button>`).join("");
+  $("qopts").innerHTML = order.map(i=>
+    `<button class="opt" data-i="${i}" onclick="answer(${i},this)">${q.opts[i]}</button>`).join("");
   if(quiz.mode==="test"){
     $("qactions").innerHTML = `<button class="btn ghost small" onclick="skipQ()">דילוג ←</button>`;
   }
