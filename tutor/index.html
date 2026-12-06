@@ -49,7 +49,7 @@ nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-si
 </style></head><body>
 <div class="tag">גרסת ניסוי של מיקי בלבד. השאלות נוצרו על ידי המערכת ולא מהמורים. הנתונים נשמרים רק בטלפון הזה.</div>
 <div class="wrap" id="app"></div>
-<nav><div><button data-n="home" class="on"><span>⌂</span>היום</button><button data-n="routine"><span>☰</span>שגרה</button><button data-n="explore"><span>✦</span>גילוי</button><button data-n="methods"><span>⚙</span>למידה</button><button data-n="chat"><span>◎</span>שאל</button><button data-n="parent"><span>◉</span>מיקי</button></div></nav>
+<nav><div><button data-n="home" class="on"><span>⌂</span>היום</button><button data-n="explore"><span>✦</span>גילוי</button><button data-n="chat"><span>◎</span>המורה</button><button data-n="me"><span>☰</span>אני</button></div></nav>
 <script>
 const API=location.hostname.endsWith('workers.dev')?'':'https://avichai-tutor.kazmikidev.workers.dev';
 const METHODS=[
@@ -203,7 +203,7 @@ const exDone=e=>exStarted(e.id)&&exDepth(e.id)>=(e.deeper||[]).length;
 function myq(){return S.myq||(S.myq=[])}
 function nextCard(){const E=PLAN.enrich||[],X=exX();const lik=new Set(E.filter(e=>X[e.id]&&(X[e.id].r==='li'||X[e.id].r==='dig')).map(e=>e.grp));const lastK=(E.filter(e=>exStarted(e.id)).sort((a,b)=>(X[b.id].ts||0)-(X[a.id].ts||0))[0]||{}).kind;return E.filter(e=>!exStarted(e.id)).sort((p,q)=>((lik.has(q.grp)?2:0)+(q.kind!==lastK?1:0))-((lik.has(p.grp)?2:0)+(p.kind!==lastK?1:0)))[0]}
 function resumeCard(){const E=PLAN.enrich||[],X=exX();return E.filter(e=>exStarted(e.id)&&exDepth(e.id)<(e.deeper||[]).length).sort((a,b)=>(X[b.id].ts||0)-(X[a.id].ts||0))[0]}
-function exGo(id,step){window._ex=id;window._exs=step||0;window._myq=false;renderExplore()}
+function exGo(id,step,ft){if(ft!==undefined)window._ft=ft;window._ex=id;window._exs=step||0;window._myq=false;renderExplore()}
 function exStep(e,k){const X=exX();const st=X[e.id]||(X[e.id]={});if(k===0)return {st,def:e};st.d=st.d||[];return {st:st.d[k-1]||(st.d[k-1]={}),def:e.deeper[k-1]}}
 function renderMyq(){const L=myq(),E=PLAN.enrich||[];$('#app').innerHTML=`<div class="top"><div><div class="hi">השאלות שלי</div><div class="d">שאלות שכתבת בעצמך. אתה בוחר אם לחקור</div></div><div class="av">?</div></div>${L.length?L.slice().reverse().map((x,i)=>{const idx=L.length-1-i;const e=E.find(z=>z.id===x.from);return `<div class="card"><b>${mf(x.q)}</b><div class="mut">${e?'מתוך: '+esc(e.title):'שאלה חופשית'} · ${x.st==='done'?'חקרתי':'עדיין פתוחה'}</div><div class="lab">מה מצאתי (לא חובה)</div><textarea class="in" rows="2" data-mf="${idx}">${esc(x.found||'')}</textarea><div class="chips"><button class="chip ${x.st!=='done'?'sel':''}" data-ms="${idx}|open">עדיין פתוחה</button><button class="chip ${x.st==='done'?'sel':''}" data-ms="${idx}|done">חקרתי</button><button class="chip" data-mt="${idx}">לשאול את המורה</button></div><button class="btn" data-mv="${idx}">שמור</button></div>`}).join(''):'<div class="card"><div class="mut">עוד אין. אחרי כל כרטיס אפשר לכתוב שאלה משלך.</div></div>'}<button class="x" id="mqb">חזרה לגילוי</button>`;
  const A=$('#app');A.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.ms.split('|');const t=A.querySelector(`[data-mf="${i}"]`);L[+i].found=t.value.trim();L[+i].st=v;save();renderMyq()});
@@ -231,7 +231,8 @@ function renderExplore(){const E=PLAN.enrich||[],X=exX();
    const rel=(e.rel||[]).map(r=>E.find(z=>z.id===r)).filter(Boolean);
    h+=rel.map(r=>`<button class="opt" data-er2="${r.id}"><b>כרטיס קשור: ${esc(r.title)}</b><span>${esc(KINDN[r.kind]||'')} · ${esc(r.field)}${exStarted(r.id)?' · כבר התחלת':''}</span></button>`).join('');
    h+=`<div class="lab">שאלה משלי על הנושא (לא חובה)</div><input class="in" id="exq" placeholder="מה היית רוצה לדעת?"><button class="btn" id="exs">שמור כשאלה שלי</button><div class="mut" id="exsm">${myq().filter(z=>z.from===e.id).length?'נשמרו '+myq().filter(z=>z.from===e.id).length+' שאלות שלך מהכרטיס הזה':''}</div></div>`}
-  h+='<button class="x" id="exb">חזרה לגילוי</button>';
+  if(done&&window._ft)h+='<button class="big" id="exhome">סיימתי, חזרה להיום</button>';
+  h+=`<button class="x" id="exb">${window._ft?'חזרה להיום':'חזרה לגילוי'}</button>`;
   $('#app').innerHTML=h;const A=$('#app');
   A.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>exGo(e.id,+b.dataset.ep));
   A.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{if(st.sel==null){st.sel=+b.dataset.es;st.ts=Date.now();save();renderExplore()}});
@@ -241,7 +242,7 @@ function renderExplore(){const E=PLAN.enrich||[],X=exX();
   const dd=$('#exd');if(dd)dd.onclick=()=>exGo(e.id,k+1);
   A.querySelectorAll('[data-er2]').forEach(b=>b.onclick=()=>exGo(b.dataset.er2,0));
   const sv=$('#exs');if(sv)sv.onclick=()=>{const v=$('#exq').value.trim();if(!v)return;myq().push({q:v,from:e.id,ts:Date.now(),st:'open'});exX()[e.id].note=v;save();renderExplore()};
-  $('#exb').onclick=()=>{window._ex=null;renderExplore()};return}
+  const eh=$('#exhome');if(eh)eh.onclick=()=>{window._ex=null;window._ft=false;setView('home')};$('#exb').onclick=()=>{if(window._ft){window._ex=null;window._ft=false;setView('home')}else{window._ex=null;renderExplore()}};return}
  const rs=resumeCard(),nx=nextCard();const mq=myq();const total=E.length,fin=E.filter(exStarted).length;
  const lbl=x=>{const n=(x.deeper||[]).length,d=exDepth(x.id);return exStarted(x.id)?`<span class="mut">${'●'.repeat(d+1)}${'○'.repeat(n-d)}</span>`:''};
  let h=`<div class="top"><div><div class="hi">גילוי</div><div class="d">שאלות על דברים שמעניינים. לא למבחן, לא חובה</div></div><div class="av">✦</div></div><div class="note">כל כרטיס הוא התחלה. אחריו אפשר להעמיק, לעבור לכרטיס קשור או לשאול שאלה משלך. אתה בוחר מה מעניין אותך. התוכן נוצר על ידי המערכת, לא מהמורים.</div>`;
@@ -250,8 +251,8 @@ function renderExplore(){const E=PLAN.enrich||[],X=exX();
  h+=`<button class="opt" id="exm"><b>השאלות שלי (${mq.length})</b><span>${mq.length?'שאלות שכתבת בעצמך':'אחרי כל כרטיס אפשר לכתוב שאלה משלך'}</span></button><div class="mut" style="margin:8px 2px">התחלת ${fin} מתוך ${total} כרטיסים</div>`;
  for(const g of [...new Set(E.map(x=>x.grp))])h+=`<div class="d" style="margin:14px 2px 4px">${esc(g)}</div>`+E.filter(x=>x.grp===g).map(x=>`<button class="opt" data-ec="${x.id}"><b>${exStarted(x.id)?'✓ ':''}${esc(x.title)}</b><span>${esc(KINDN[x.kind]||'')} ${lbl(x)}</span></button>`).join('');
  $('#app').innerHTML=h;const A=$('#app');
- A.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>exGo(b.dataset.ec,0));
- const r1=$('#exr');if(r1)r1.onclick=()=>exGo(rs.id,exDepth(rs.id)+1);const n1=$('#exn');if(n1)n1.onclick=()=>exGo(nx.id,0);$('#exm').onclick=()=>{window._myq=true;renderExplore()}}
+ A.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>exGo(b.dataset.ec,0,false));
+ const r1=$('#exr');if(r1)r1.onclick=()=>exGo(rs.id,exDepth(rs.id)+1,false);const n1=$('#exn');if(n1)n1.onclick=()=>exGo(nx.id,0,false);$('#exm').onclick=()=>{window._myq=true;renderExplore()}}
 function curiosityWeek(){const E=PLAN.enrich||[],X=exX();const from=Date.now()-7*864e5;
  const rows=E.filter(e=>X[e.id]&&X[e.id].ts>=from&&exStarted(e.id)).map(e=>({e,s:X[e.id]}));
  const ans=[];rows.forEach(r=>{if(r.s.ans)ans.push(r.s.ans);(r.s.d||[]).forEach(z=>{if(z&&z.ans)ans.push(z.ans)})});
@@ -336,4 +337,61 @@ renderMethods=function(){const f=v=>v==null?'עוד אין נתונים':'<bdi>'
  h+=`<details class="card"><summary><b>השיטות שאפשר לבחור לפני תרגול</b></summary>${METHODS.map(x=>`<div style="margin-top:8px"><b>${esc(x.n)}</b><div class="mut">${esc(x.s)}</div></div>`).join('')}</details>`;
  $('#app').innerHTML=h;wireSkill()}
 renderJournal=function(){renderMethods()};
+
+/* ===== v3: single Today flow, 4 tabs ===== */
+const sameDay=ts=>!!ts&&todayKey(new Date(ts))===todayKey();
+const todaySessions=()=>S.sessions.filter(s=>s.date===todayKey());
+function curToday(){const X=exX();return (PLAN.enrich||[]).find(e=>X[e.id]&&exStarted(e.id)&&sameDay(X[e.id].ts))}
+const wkMethod=()=>METHODS[Math.floor(Date.now()/6048e5)%METHODS.length];
+function startPractice(idx){const pr=priorities(),o=pr[idx];if(!o)return;cur={stage:'plan',pr:[o,...pr.filter((x,i)=>i!==idx)],pick:0,method:wkMethod().id,why:'',qs:[],i:0,res:[]};cur.ex=o.ex.id;cur.topic=o.t.id;cur.chosenSelf=idx!==0;S.settings.lastMethod=cur.method;save();
+ if(!S.seenM[cur.method]){S.seenM[cur.method]=1;save();cur.stage='teach'}else startTest();view='home';render()}
+function goParent(){setView('parent')}
+const _fin3=finish;finish=function(){window._more=false;_fin3()};
+renderHome=function(){const a=$('#app'),pr=priorities(),em=examMode(),ts=todaySessions();
+ const hasCard=!!(resumeCard()||nextCard()),cc=curToday(),skip=S.skipCur===todayKey();
+ const s1=ts.length>0&&!window._more,s2=!!cc||skip||!hasCard;const step=!s1?1:!s2?2:3;
+ const seg=i=>`<div style="flex:1;height:6px;border-radius:4px;background:${i<step?'#5ef2d6':i===step?'linear-gradient(90deg,#5ef2d6,#9bf)':'#2a2d52'}"></div>`;
+ let h=`<div class="top"><div><div class="hi">היי אביחי</div><div class="d">${new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})} · 3 צעדים להיום</div></div><button class="av" id="toP" aria-label="מבט להורה" style="border:0;color:#fff;font:inherit;font-size:22px">◉</button></div><div style="display:flex;gap:6px;margin:4px 0 4px">${seg(1)}${seg(2)}${seg(3)}</div><div class="stl" style="margin-bottom:12px"><span>1 תרגול</span><span>2 כרטיס גילוי</span><span>3 סיכום</span></div>`;
+ if(em&&em.on)h+=`<div class="note"><b>מבחן ${esc(em.e.subject)} בעוד ${em.d} ימים</b>${em.d===0?'<br>היום המבחן. אין תרגול.':em.light?'<br>מחר המבחן: סבב קל והולכים לישון.':''}</div>`;
+ if(step===1){const blocked=em&&em.on&&em.target===0;const due=dueItems().length;
+  h+=`<div class="hero"><small>צעד 1 מתוך 3 · כ-${em&&em.on?'10':'15'} דקות</small><h2>${ts.length?'עוד סבב?':'מה לתרגל היום?'}</h2><div style="opacity:.92;font-size:15px">${blocked?'היום אין תרגול.':'האפליקציה ממליצה על אחד. לחיצה אחת מתחילה.'}</div></div>`;
+  if(!blocked)h+=pr.map((o,i)=>`<button class="opt" data-tp="${i}" ${i===0?'style="border-color:#5ef2d6"':''}><b>${esc(o.ex.subject)}: ${esc(o.t.name)}${i===0?' <span class="pill">מומלץ</span>':''}</b><span>${!o.ex.date?'תרגול, לא למבחן קרוב':o.d===0?'המבחן היום':'מבחן בעוד '+o.d+' ימים'} · ${o.a==null?'עוד לא תרגלת':'דייקת ב-<bdi>'+Math.round(o.a*100)+'%</bdi>'}${o.due?' · '+o.due+' שאלות לחזרה':''}</span></button>`).join('');
+  const L=(PLAN.lessons||[]).find(l=>!lessonDone(l.id));if(L&&!blocked)h+=`<button class="opt" id="hls"><b>שיעור קצר עם המורה</b><span>${esc(L.title)} · ${L.mins} דקות. המורה שואל ואתה עונה.</span></button>`;
+  if(PLAN.skills&&SK().i<PLAN.skills.length)h+=`<div class="mut" style="margin:10px 2px">היום מתאמנים גם ב: ${esc(curSkill().n)}. ${esc(curSkill().sub)}.</div>`}
+ else if(step===2){const rs=resumeCard(),nx=rs||nextCard();
+  h+=`<div class="win"><b>✓ צעד 1: תרגלת היום</b></div><div class="hero"><small>צעד 2 מתוך 3 · כ-3 דקות · לא חובה</small><h2>כרטיס גילוי</h2><div style="opacity:.92;font-size:15px">${esc(nx.title)} · ${esc(KINDN[nx.kind]||'')} · ${esc(nx.field)}${rs?' · העמקה '+(exDepth(rs.id)+1):''}</div></div><button class="big" id="hx">פתח את הכרטיס</button><button class="x" id="hskip">לדלג על זה היום</button>`;window._hx=nx.id;window._hxs=rs?exDepth(rs.id)+1:0}
+ else{const all=ts.flatMap(s=>s.res),wr=all.filter(r=>r.ok===false).length;const wk=new Date(Date.now()-6*864e5);const days=new Set(S.sessions.filter(s=>s.ts>=wk.getTime()).map(s=>s.date)).size;
+  h+=`<div class="win"><b>✓ סיימת להיום</b><div class="mut">כל הכבוד. מחר תופיע הצעה חדשה.</div></div><div class="card"><h3>מה היה היום</h3><div class="row"><span>סבבים</span><b>${ts.length}</b></div><div class="row"><span>שאלות שענית</span><b>${all.length}</b></div><div class="row"><span>טעויות שנשמרו לחזרה</span><b>${wr}</b></div><div class="row"><span>ימים שתרגלת ב-7 הימים האחרונים</span><b>${days} מתוך 7</b></div>${cc?`<div class="row"><span>כרטיס גילוי</span><b>${esc(cc.title)}</b></div>`:''}${ts.filter(s=>s.gain).map(s=>`<div class="hintbox">${esc(s.gain)}</div>`).join('')}</div><button class="btn" id="more">עוד סבב (לא חובה)</button>`}
+ {const r=R(),dw=new Date().getDay(),tb=r.blocks.filter(b=>b.days.includes(dw));const lg=r.log[todayKey()]||{};const op=r.props.filter(p=>p.st==='open').length;if(tb.length||op)h+=`<button class="opt" id="hrt" style="margin-top:12px"><b>השגרה להיום</b><span>${tb.filter(b=>lg[b.id]).length} מתוך ${tb.length}${op?' · יש הצעה ממיקי':''}</span></button>`}
+ a.innerHTML=h;
+ a.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>startPractice(+b.dataset.tp));
+ const ls=$('#hls');if(ls)ls.onclick=()=>{const L=(PLAN.lessons||[]).find(l=>!lessonDone(l.id));window._L={id:L.id,i:0,marks:[],txt:'',show:false};setView('lesson')};
+ const hx=$('#hx');if(hx)hx.onclick=()=>{window._myq=false;window._ft=true;window._ex=window._hx;window._exs=window._hxs||0;setView('explore')};
+ const hs=$('#hskip');if(hs)hs.onclick=()=>{S.skipCur=todayKey();save();render()};
+ const mo=$('#more');if(mo)mo.onclick=()=>{window._more=true;render()};
+ const hr=$('#hrt');if(hr)hr.onclick=()=>{window._meT=1;setView('me')};
+ $('#toP').onclick=goParent}
+/* prediction: one optional line on the first question, no extra screen before starting */
+{const _rs=renderSession;renderSession=function(){const c=cur;if(c&&c.stage==='reflect')return renderReflect();_rs();
+ if(c&&c.stage==='test'&&c.i===0&&c.q&&!c.q.locked&&c.pred==null&&!c.predSkip){const q=document.querySelector('#app .q');if(q)q.insertAdjacentHTML('beforebegin',`<div class="card"><div class="lab" style="margin-top:0">כמה מתוך ${c.qs.length} לדעתך תצליח? (לא חובה)</div><div class="chips">${[...Array(c.qs.length+1).keys()].map(n=>`<button class="chip" data-pp2="${n}">${n}</button>`).join('')}<button class="chip" data-pp2="skip">דלג</button></div></div>`);
+  document.querySelectorAll('[data-pp2]').forEach(b=>b.onclick=()=>{const t=$('#open'),f=$('#fin2');if(t)c.q.text=t.value;if(f)c.q.finv=f.value;if(b.dataset.pp2==='skip')c.predSkip=true;else c.pred=+b.dataset.pp2;render()})}}}
+function renderReflect(){const a=$('#app'),c=cur;const w=wrongCount(c),okn=c.res.filter(r=>r.ok).length;const m=METHODS.find(x=>x.id===c.method)||METHODS[0];
+ a.innerHTML=`<div class="bub"><div class="av">◎</div><div class="t">סיימת את הסבב. עוד רגע ושומרים.</div></div>${w?`<div class="win"><b>${w} טעויות נשמרו לחזרה</b><div class="mut">הן יחזרו מחר ובעוד שלושה ימים כשאלה קצרה.</div></div>`:'<div class="win"><b>אין טעויות בסבב הזה</b></div>'}${c.pred!=null?`<div class="note">ניבאת ${c.pred} מתוך ${c.res.length}. קיבלת ${okn}. ${c.pred===okn?'ידעת בדיוק איפה אתה עומד.':c.pred>okn?'ציפית ליותר ממה שיצא. שווה לבדוק מה הפתיע אותך.':'ציפית לפחות ממה שיצא. אתה יודע יותר ממה שחשבת.'}</div>`:''}<div class="lab">השיטה של היום (${esc(m.n)}) עזרה לך?</div><div class="chips">${[[5,'כן'],[3,'קצת'],[1,'לא']].map(([v,t])=>`<button class="chip ${c.rate===v?'sel':''}" data-rt2="${v}">${t}</button>`).join('')}</div>${skAsk(c)}<div class="lab">מה קיבלת היום? משפט אחד אמיתי (או "היום לא")</div><input class="in" id="gain" value="${esc(c.gain||'')}"><button class="big" id="fin">שמור וסיים</button>`;
+ a.querySelectorAll('[data-rt2]').forEach(b=>b.onclick=()=>{c.rate=+b.dataset.rt2;c.worked=c.rate>=4?c.method:null;c.gain=$('#gain').value;render()});
+ a.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{c.sk=b.dataset.sk;c.gain=$('#gain').value;const e=$('#skn');if(e)c.skn=e.value;render()});
+ $('#fin').onclick=()=>{c.gain=$('#gain').value.trim();finish()}}
+/* "done" screen: continue the flow */
+{const _rs2=renderSession;renderSession=function(){_rs2();const c=cur;if(c&&c.stage==='done'){const h=$('#home');if(h)h.textContent='להמשך היום'}}}
+/* tabs: me = learning + routine */
+const _sv=setView;setView=function(v){if(v==='methods'||v==='journal'){window._meT=0;v='me'}if(v==='routine'){window._meT=1;v='me'}_sv(v)};
+{const _r1=render;render=function(){if(!PLAN)return _r1();if(view==='me')return renderMe();if(view==='methods'||view==='journal'){view='me';window._meT=0;return renderMe()}if(view==='routine'){view='me';window._meT=1;return renderMe()}_r1()}}
+function meChrome(t){if(view!=='me')return;const top=document.querySelector('#app .top');if(top)top.insertAdjacentHTML('afterend',`<div class="chips" style="margin:2px 0 12px"><button class="chip ${t===0?'sel':''}" data-me="0">איך אני לומד</button><button class="chip ${t===1?'sel':''}" data-me="1">השגרה שלי</button></div>`);
+ document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{window._meT=+b.dataset.me;renderMe()});
+ const ap=$('#app');if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))ap.insertAdjacentHTML('beforeend','<div class="card"><b>להוסיף למסך הבית</b><div class="mut">כמו אפליקציה רגילה.</div><div class="row"><button class="btn" id="inst">הוסף לדף הבית</button></div></div>');
+ const ib=$('#inst');if(ib)ib.onclick=async()=>{if(window._dp){window._dp.prompt();await window._dp.userChoice;window._dp=null}else alert('בכרום: תפריט (שלוש נקודות) ואז "הוסף למסך הבית". באייפון: שיתוף ואז "הוסף למסך הבית".')}}
+{const _rm4=renderMethods;renderMethods=function(){_rm4();meChrome(0)}}
+{const _rr=renderRoutine;renderRoutine=function(){_rr();meChrome(1)}}
+function renderMe(){return (window._meT?renderRoutine:renderMethods)()}
+{const _rc=renderChat;renderChat=function(){_rc();const h=document.querySelector('#app .hi');if(h)h.textContent='המורה';const d=document.querySelector('#app .d');if(d)d.textContent='שאל כשנתקעת או לא מבין. הוא שואל ומכוון, לא נותן תשובות'}}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.n==='explore'){window._ex=null;window._ft=false;window._myq=false}},true));
 </script></body></html>
