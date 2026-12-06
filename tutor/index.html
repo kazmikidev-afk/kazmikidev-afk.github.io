@@ -205,8 +205,9 @@ function nextCard(){const E=PLAN.enrich||[],X=exX();const lik=new Set(E.filter(e
 function resumeCard(){const E=PLAN.enrich||[],X=exX();return E.filter(e=>exStarted(e.id)&&exDepth(e.id)<(e.deeper||[]).length).sort((a,b)=>(X[b.id].ts||0)-(X[a.id].ts||0))[0]}
 function exGo(id,step){window._ex=id;window._exs=step||0;window._myq=false;renderExplore()}
 function exStep(e,k){const X=exX();const st=X[e.id]||(X[e.id]={});if(k===0)return {st,def:e};st.d=st.d||[];return {st:st.d[k-1]||(st.d[k-1]={}),def:e.deeper[k-1]}}
-function renderMyq(){const L=myq(),E=PLAN.enrich||[];$('#app').innerHTML=`<div class="top"><div><div class="hi">השאלות שלי</div><div class="d">שאלות שכתבת בעצמך. אתה בוחר אם לחקור</div></div><div class="av">?</div></div>${L.length?L.slice().reverse().map((x,i)=>{const idx=L.length-1-i;const e=E.find(z=>z.id===x.from);return `<div class="card"><b>${mf(x.q)}</b><div class="mut">${e?'מתוך: '+esc(e.title):'שאלה חופשית'} · ${x.st==='done'?'חקרתי':'עדיין פתוחה'}</div><div class="lab">מה מצאתי (לא חובה)</div><textarea class="in" rows="2" data-mf="${idx}">${esc(x.found||'')}</textarea><div class="chips"><button class="chip ${x.st!=='done'?'sel':''}" data-ms="${idx}|open">עדיין פתוחה</button><button class="chip ${x.st==='done'?'sel':''}" data-ms="${idx}|done">חקרתי</button><button class="chip" data-mt="${idx}">לשאול את המורה</button></div></div>`}).join(''):'<div class="card"><div class="mut">עוד אין. אחרי כל כרטיס אפשר לכתוב שאלה משלך.</div></div>'}<button class="x" id="mqb">חזרה לגילוי</button>`;
+function renderMyq(){const L=myq(),E=PLAN.enrich||[];$('#app').innerHTML=`<div class="top"><div><div class="hi">השאלות שלי</div><div class="d">שאלות שכתבת בעצמך. אתה בוחר אם לחקור</div></div><div class="av">?</div></div>${L.length?L.slice().reverse().map((x,i)=>{const idx=L.length-1-i;const e=E.find(z=>z.id===x.from);return `<div class="card"><b>${mf(x.q)}</b><div class="mut">${e?'מתוך: '+esc(e.title):'שאלה חופשית'} · ${x.st==='done'?'חקרתי':'עדיין פתוחה'}</div><div class="lab">מה מצאתי (לא חובה)</div><textarea class="in" rows="2" data-mf="${idx}">${esc(x.found||'')}</textarea><div class="chips"><button class="chip ${x.st!=='done'?'sel':''}" data-ms="${idx}|open">עדיין פתוחה</button><button class="chip ${x.st==='done'?'sel':''}" data-ms="${idx}|done">חקרתי</button><button class="chip" data-mt="${idx}">לשאול את המורה</button></div><button class="btn" data-mv="${idx}">שמור</button></div>`}).join(''):'<div class="card"><div class="mut">עוד אין. אחרי כל כרטיס אפשר לכתוב שאלה משלך.</div></div>'}<button class="x" id="mqb">חזרה לגילוי</button>`;
  const A=$('#app');A.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.ms.split('|');const t=A.querySelector(`[data-mf="${i}"]`);L[+i].found=t.value.trim();L[+i].st=v;save();renderMyq()});
+ A.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mv;L[i].found=A.querySelector(`[data-mf="${i}"]`).value.trim();save();b.textContent='נשמר ✓'});
  A.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{const q=L[+b.dataset.mt].q;setView('chat');const c=$('#cm');if(c){c.value=q;c.focus()}});
  $('#mqb').onclick=()=>{window._myq=false;renderExplore()}}
 function renderExplore(){const E=PLAN.enrich||[],X=exX();
@@ -219,8 +220,9 @@ function renderExplore(){const E=PLAN.enrich||[],X=exX();
   let h=`<div class="top"><div><div class="hi">${esc(e.title)}</div><div class="d">${esc(KINDN[e.kind]||'')} · ${esc(e.field)} · בלי ציון</div></div><div class="av">✦</div></div>${path}`;
   if(k===0)h+=`<div class="card"><div>${mfl(e.text)}</div></div>`;else h+=`<div class="card"><div class="mut">המשך מ: ${mf(e.q)}</div></div>`;
   h+=`<div class="card"><div class="q" style="margin:0 0 8px">${mf(def.q)}</div>${open?`<textarea class="in" rows="3" id="exo" placeholder="מה דעתך? אפשר גם לכתוב \"לא יודע, אבל אני חושב ש...\"">${esc(st.ans||'')}</textarea>`:e.ch.map((c,i)=>`<button class="opt ${st.sel===i?(i===e.a?'good':'bad'):(st.sel!=null&&i===e.a?'good':'')}" data-es="${i}"><b>${esc(c)}</b></button>`).join('')}`;
-  if(def.hint&&!done)h+=st.h?`<div class="hintbox">רמז: ${mf(def.hint)}</div>`:'<button class="btn" id="exh">רמז</button>';
-  if(done)h+=`<div class="hintbox">${mfl(def.exp)}</div>`;else if(open)h+='<button class="btn" id="exsh">הצג תשובה לדוגמה</button>';
+  if(def.hint&&!done)h+=st.h?`<div class="hintbox">רמז: ${mf(def.hint)}</div>`:'<button class="btn" id="exh">רמז (לא חובה)</button>';
+  if(open&&!done)h+='<button class="big" id="exsh" style="margin-top:10px">סיימתי, בדוק אותי</button><div class="mut" style="margin-top:6px">אחרי הלחיצה תראה תשובה לדוגמה ותוכל להמשיך. אפשר לכתוב גם "לא יודע".</div>';
+  if(done)h+=`<div class="lab" style="margin-top:10px">${e.kind==='fix'&&k===0?'הפתרון הנכון':open?'תשובה לדוגמה (לא היחידה האפשרית)':'ההסבר'} · ✓ סיימת את השלב</div><div class="hintbox">${mfl(def.exp)}</div>`;
   h+='</div>';
   if(done){
    if(k===0)h+=`<div class="card"><h3>איך היה?</h3><div class="chips">${[['li','מעניין'],['no','לא בשבילי'],['dig','רוצה לחקור עוד']].map(([kk,t])=>`<button class="chip ${st.r===kk?'sel':''}" data-er="${kk}">${t}</button>`).join('')}</div></div>`;
@@ -234,7 +236,7 @@ function renderExplore(){const E=PLAN.enrich||[],X=exX();
   A.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>exGo(e.id,+b.dataset.ep));
   A.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{if(st.sel==null){st.sel=+b.dataset.es;st.ts=Date.now();save();renderExplore()}});
   const hh=$('#exh');if(hh)hh.onclick=()=>{st.h=1;save();renderExplore()};
-  const sh=$('#exsh');if(sh)sh.onclick=()=>{const v=$('#exo').value.trim();if(!v)return alert('כתוב קודם משהו, אחר כך נראה');st.ans=v;st.shown=1;st.ts=Date.now();exX()[e.id].ts=Date.now();save();renderExplore()};
+  const ta=$('#exo');if(ta)ta.oninput=()=>{st.ans=ta.value;save()};const sh=$('#exsh');if(sh)sh.onclick=()=>{const v=$('#exo').value.trim();if(!v)return alert('כתוב קודם משהו, גם "לא יודע" נחשב. אחר כך נראה את התשובה.');st.ans=v;st.shown=1;st.ts=Date.now();exX()[e.id].ts=Date.now();save();renderExplore()};
   A.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>{st.r=b.dataset.er;save();renderExplore()});
   const dd=$('#exd');if(dd)dd.onclick=()=>exGo(e.id,k+1);
   A.querySelectorAll('[data-er2]').forEach(b=>b.onclick=()=>exGo(b.dataset.er2,0));
