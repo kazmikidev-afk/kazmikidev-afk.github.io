@@ -1,4 +1,4 @@
-const CACHE = "bereshit24-v1";
+const CACHE = "bereshit24-v1-1796530561";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   self.skipWaiting();
