@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0e1020"><meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
 <title>המורה הפרטי (ניסוי)</title>
-<style>bdi{unicode-bidi:isolate;direction:ltr}.mx{display:inline-block;direction:ltr;unicode-bidi:isolate;text-align:left;max-width:100%}
+<style>bdi{unicode-bidi:isolate;direction:ltr}.mx{display:inline-block;vertical-align:top;direction:ltr;unicode-bidi:isolate;text-align:left;max-width:100%}
 :root{--bg:#0e1020;--bg2:#171a30;--ln:#2a2e4d;--ink:#eef0ff;--mut:#9aa0c8;--c1:#5ef2e0;--c2:#8b6bff;--ok:#7dff9b;--warn:#ffcf5e;--bad:#ff7a90}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#26205a 0,transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.45;min-height:100vh;padding-bottom:96px}
@@ -68,7 +68,7 @@ const save=()=>localStorage.setItem('tutor2',JSON.stringify(S));
 let PLAN=null,CODE=localStorage.getItem('tcode')||'',cur=null,view='home';
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 async function loadPlan(){try{const r=await fetch(API+'/api/plan',{headers:{'X-Code':CODE}});if(r.status===401){PLAN=null;return 401}PLAN=await r.json();localStorage.setItem('plan',JSON.stringify(PLAN));return 200}catch(e){const p=localStorage.getItem('plan');if(p){PLAN=JSON.parse(p);return 200}return 0}}
-const mf=t=>esc(t).replace(/([A-Za-z0-9π(−][^\u0590-\u05FF\n]*[A-Za-z0-9π²°%)])|([A-Za-z0-9π])/g,m=>{const ps=m.length>26?m.split(' = ').map((x,i)=>i?'= '+x:x):[m];return '<span class="mx" dir="ltr">\u2066'+ps.join('<br>')+'\u2069</span>'});const mfl=t=>String(t).split(/\n|\. (?=\S)|, (?=[\u0590-\u05FF])/).map(x=>mf(x)).join('<br>');
+const mf=t=>esc(t).replace(/([A-Za-z0-9π(−][^\u0590-\u05FF\n]*[A-Za-z0-9π²°%)])|([A-Za-z0-9π])/g,m=>{const ps=m.length>26?m.split(' = ').map((x,i)=>i?'= '+x:x):[m];return '<span class="mx" dir="ltr">\u2066'+ps.join('<br>')+'\u2069</span>'});const mfl=t=>String(t).split(/\n|\. (?=\S)|, (?=[\u0590-\u05FF])/).map(x=>mf(x.replace(/([\d)])\.$/,'$1'))).join('<br>');
 const qById=id=>PLAN.bank.find(q=>q.id===id);
 const examOf=id=>PLAN.exams.find(e=>e.id===id);
 const topicOf=(ex,t)=>examOf(ex).topics.find(x=>x.id===t);
