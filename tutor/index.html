@@ -68,7 +68,7 @@ const save=()=>localStorage.setItem('tutor2',JSON.stringify(S));
 let PLAN=null,CODE=localStorage.getItem('tcode')||'',cur=null,view='home';
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 async function loadPlan(){try{const r=await fetch(API+'/api/plan',{headers:{'X-Code':CODE}});if(r.status===401){PLAN=null;return 401}PLAN=await r.json();localStorage.setItem('plan',JSON.stringify(PLAN));return 200}catch(e){const p=localStorage.getItem('plan');if(p){PLAN=JSON.parse(p);return 200}return 0}}
-const mf=t=>esc(t).replace(/([A-Za-z0-9π(−][^\u0590-\u05FF\n]*[A-Za-z0-9π²°%)])|([A-Za-z0-9π])/g,m=>'<span class="mx" dir="ltr">\u2066'+m+'\u2069</span>');const mfl=t=>String(t).split(/\n|\. (?=\S)|, (?=[\u0590-\u05FF])/).map(x=>mf(x)).join('<br>');
+const mf=t=>esc(t).replace(/([A-Za-z0-9π(−][^\u0590-\u05FF\n]*[A-Za-z0-9π²°%)])|([A-Za-z0-9π])/g,m=>{const ps=m.length>26?m.split(' = ').map((x,i)=>i?'= '+x:x):[m];return '<span class="mx" dir="ltr">\u2066'+ps.join('<br>')+'\u2069</span>'});const mfl=t=>String(t).split(/\n|\. (?=\S)|, (?=[\u0590-\u05FF])/).map(x=>mf(x)).join('<br>');
 const qById=id=>PLAN.bank.find(q=>q.id===id);
 const examOf=id=>PLAN.exams.find(e=>e.id===id);
 const topicOf=(ex,t)=>examOf(ex).topics.find(x=>x.id===t);
