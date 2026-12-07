@@ -406,4 +406,21 @@ function meChrome(t){if(view!=='me')return;const top=document.querySelector('#ap
 function renderMe(){return (window._meT?renderRoutine:renderMethods)()}
 {const _rc=renderChat;renderChat=function(){_rc();const h=document.querySelector('#app .hi');if(h)h.textContent='המורה';const d=document.querySelector('#app .d');if(d)d.textContent='שאל כשנתקעת או לא מבין. הוא שואל ומכוון, לא נותן תשובות'}}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.n==='explore'){window._ex=null;window._ft=false;window._myq=false}},true));
+/* activity tracking (activity data only: ids, topics, ok/wrong, minutes) */
+{const _iq0=initQ;initQ=function(){_iq0();if(cur)cur.qt=Date.now()}}
+const secSince=c=>Math.round(Math.min(Date.now()-(c.qt||Date.now()),180000)/1000);
+{const _rc0=record;record=function(q,st){const c=cur;const t=secSince(c);c.act=(c.act||0)+t;_rc0(q,st);const r=c.res[c.res.length-1];if(r)r.t=t;save();sync(todayKey())}}
+{const _fn0=finish;finish=function(){const c=cur;_fn0();const s=S.sessions[S.sessions.length-1];if(s)s.dur=c.act||0;save();sync(todayKey())}}
+{const _nt0=notTaught;notTaught=function(q){const c=cur;if(c)c.act=(c.act||0)+secSince(c);_nt0(q);sync(todayKey())}}
+function dayData(d){const ss=S.sessions.filter(s=>s.date===d);const nt=Object.entries(S.nt||{}).filter(([id,ts])=>todayKey(new Date(ts))===d).map(([id])=>id);
+ const sess=ss.map(s=>{let tn='';try{tn=PLAN.exams.find(e=>e.id===s.ex).subject+': '+topicOf(s.ex,s.topic).name}catch(e){}return {ts:s.ts,ex:s.ex,topic:s.topic,tn,dur:s.dur||0,res:s.res.map(r=>({id:r.id,ok:r.ok,c:r.conf,h:r.hint?1:0,t:r.t||0}))}});
+ const rs=sess.flatMap(s=>s.res);return {sessions:sess,nt,n:rs.length,ok:rs.filter(r=>r.ok).length,wrong:rs.filter(r=>r.ok===false).length,mins:Math.round(sess.reduce((a,s)=>a+s.dur,0)/60),ntn:nt.length}}
+function sync(d){S.dirty=S.dirty||{};S.dirty[d]=1;save();if(!CODE)return;try{fetch(API+'/api/act',{method:'POST',headers:{'X-Code':CODE,'Content-Type':'application/json'},body:JSON.stringify({day:d,data:dayData(d)}),keepalive:true}).then(r=>{if(r.ok){delete S.dirty[d];save()}}).catch(()=>{})}catch(e){}}
+setTimeout(()=>{if(!S.bf){S.bf=1;S.dirty=S.dirty||{};S.sessions.forEach(s=>S.dirty[s.date]=1);Object.values(S.nt||{}).forEach(ts=>S.dirty[todayKey(new Date(ts))]=1);save()}Object.keys(S.dirty||{}).forEach(sync)},4000);
+{const _rp2=renderParent;renderParent=function(){_rp2();const el=document.querySelector('#app');if(!el||!el.textContent.includes('ימים שהתחיל'))return;
+ const rows=[];for(let i=0;i<14;i++){const x=new Date();x.setDate(x.getDate()-i);const d=todayKey(x);const D=dayData(d);const lab=x.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'});
+  if(!D.sessions.length&&!D.ntn){rows.push(`<div class="row"><span>${lab}</span><span class="mut">${i===0?'עוד לא תרגל':'לא תרגל'}</span></div>`);continue}
+  const items=D.sessions.map(s=>`<div class="mut" style="margin-top:6px"><b>${esc(s.tn||s.topic)}</b> · ${Math.round(s.dur/60)} דק׳</div>`+s.res.map(r=>{const q=qById(r.id);return `<div class="mut" style="margin:2px 0">${r.ok===true?'✓':r.ok===false?'✗':'·'} <bdi>${esc(q?q.q.replace(/\s+/g,' ').slice(0,48):r.id)}</bdi></div>`}).join('')).join('')+(D.ntn?`<div class="mut" style="margin-top:6px"><b>סימן "עוד לא למדתי":</b> ${D.nt.map(id=>{const q=qById(id);return `<div><bdi>${esc(q?(q.sub||'')+': '+q.q.replace(/\s+/g,' ').slice(0,40):id)}</bdi></div>`}).join('')}</div>`:'');
+  rows.push(`<details style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08)"><summary style="cursor:pointer;display:flex;justify-content:space-between"><span>${lab}</span><span class="mut">${D.mins} דק׳ · ${D.sessions.length} סבבים · ✓<bdi>${D.ok}</bdi> ✗<bdi>${D.wrong}</bdi>${D.ntn?' · עוד לא נלמד <bdi>'+D.ntn+'</bdi>':''}</span></summary>${items}</details>`)}
+ el.insertAdjacentHTML('beforeend',`<div class="card" id="dayCard"><h3>יום אחר יום (14 ימים)</h3>${rows.join('')}<div class="mut" style="margin-top:8px">זמן = זמן פעיל בשאלות בלבד (עד 3 דקות לשאלה). שיעורי מורה וכרטיסי גילוי עוד לא נמדדים בזמן.</div></div>`)}}
 </script></body></html>
