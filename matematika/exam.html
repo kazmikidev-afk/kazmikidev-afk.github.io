@@ -35,7 +35,9 @@
 <div class="wrap" id="app"></div>
 <script src="shared/alg-qmap.js"></script>
 <script src="shared/mixed-bank.js"></script>
+<script src="shared/hard-bank.js"></script>
 <script src="shared/mixed.js"></script>
+<script src="shared/plan.js"></script>
 <script src="shared/telemetry.js"></script>
 <script src="shared/shell.js" data-subject="home" data-prefix=""></script>
 <script>
@@ -130,28 +132,31 @@ function tickTimer(){
  if(left<=0){finishExam(true)}
 }
 function qHead(q,i){
- return '<div class="qmeta"><span class="tag" style="background:'+subjColor[q.sid]+'">'+subjName[q.sid]+'</span><span>'+esc(topicTitle[topicOf(q)]||q.topic)+'</span><span>·</span><span>'+esc(q.diff)+'</span>'
+ return '<div class="qmeta"><span class="tag" style="background:'+subjColor[q.sid]+'">'+subjName[q.sid]+'</span><span>'+esc(topicTitle[topicOf(q)]||q.topic)+'</span><span>·</span><span>'+esc(q.diff)+'</span>'+(q.gen?'<span class="tag" style="background:#8a6d00">נוצר במערכת, לא מהמורים</span>':'')
   +'<span style="margin-inline-start:auto;display:flex;gap:8px;align-items:center">'+(timed?'<span class="timer" id="tmr"></span>':'')+'שאלה '+(i+1)+' מתוך '+set.length+'</span></div>'
   +'<div class="bar"><i style="width:'+(i/set.length*100)+'%"></i></div>';
 }
 /* --- תרגול עם משוב מיידי --- */
 function renderPracticeQ(){
  var q=set[idx];wrongClicks=0;hintsUsed=0;window.__correctIdx=q.correct;
- app.innerHTML=hero('תרגול מעורב','רמז והסבר אחרי כל שאלה')
+ app.innerHTML=hero(mode==='today'?'תרגול להיום':'תרגול מעורב','רמז והסבר אחרי כל שאלה')
   +'<div class="card">'+qHead(q,idx)
   +'<div class="qtext">'+Mx(q.q)+'</div>'
   +'<div>'+q.opts.map(function(o,i){return '<button class="opt" data-i="'+i+'"><bdi>'+esc(o)+'</bdi></button>'}).join('')+'</div>'
   +'<div class="fb" id="fb"></div>'
+  +(mode==='today'?'<div style="margin-top:10px"><button class="btn ghost" id="nty">עוד לא למדתי את זה</button></div>':'')
   +'<div style="margin-top:12px;text-align:left"><button class="btn" id="next" style="display:none">'+(idx+1<set.length?'השאלה הבאה':'לסיכום')+'</button></div>'
   +'</div>';
  MIXED_TRACK.mode(q.sid,'practice',topicTitle[topicOf(q)]||q.topic);
  var answered=false;
+ var nty=document.getElementById('nty');
+ if(nty)nty.onclick=function(){if(answered)return;PLAN.notYet(q);PLAN.refine(set,idx);renderPracticeQ()};
  Array.prototype.forEach.call(document.querySelectorAll('.opt'),function(b){
   b.onclick=function(){
    var i=+b.getAttribute('data-i');
    if(answered)return;
    if(i===q.correct){
-    answered=true;b.classList.add('ok');
+    answered=true;b.classList.add('ok');if(nty)nty.style.display='none';
     var first=wrongClicks===0;
     recordAnswer(q,first,true,hintsUsed,wrongClicks);
     markStats(q,first);
@@ -169,7 +174,7 @@ function renderPracticeQ(){
    }
   };
  });
- document.getElementById('next').onclick=function(){idx++;if(idx<set.length)renderPracticeQ();else finishExam(false)};
+ document.getElementById('next').onclick=function(){idx++;if(mode==='today'&&idx<set.length)PLAN.refine(set,idx);if(idx<set.length)renderPracticeQ();else finishExam(false)};
 }
 /* --- מבחן בקצב שעון --- */
 function renderTimedQ(){
@@ -201,11 +206,13 @@ function recordAnswer(q,firstTry,okFinal,hints,wrongs){
  }
 }
 function markStats(q,first){
+ if(mode==='today')PLAN.result(q,first,hintsUsed);
  perSubj[q.sid].t++;if(first)perSubj[q.sid].f++;
  var k=topicOf(q);perTopic[k]=perTopic[k]||{f:0,t:0};perTopic[k].t++;if(first)perTopic[k].f++;
 }
 /* --- סיום וסיכום --- */
 function finishExam(timedOut){
+ if(mode==='today')PLAN.finish(perSubj.alg.f+perSubj.geo.f,set.length);
  if(timerIv){clearInterval(timerIv);timerIv=null}
  var total=set.length;
  if(timed){
@@ -226,7 +233,7 @@ function finishExam(timedOut){
    var w=perTopic[k].t-perTopic[k].f;if(w>0)wrong[parts[1]]=w;
   });
   if(timed)MIXED_TRACK.milestone(s,'quiz_complete',{correct:d.f,total:A,answered:d.t,unanswered:A-d.t,wrongByTopic:wrong});
-  else if(d.t)MIXED_TRACK.milestone(s,'practice_complete',{topic:'מעורב',set:mode==='daily'?'daily':mode==='boost'?'boost':'mixed',correct:d.f,total:d.t,wrongByTopic:wrong});
+  else if(d.t)MIXED_TRACK.milestone(s,'practice_complete',{topic:'מעורב',set:mode==='today'?'today':mode==='daily'?'daily':mode==='boost'?'boost':'mixed',correct:d.f,total:d.t,wrongByTopic:wrong});
  });
  var answeredCount=timed?answers.filter(function(a){return !!a}).length:total;
  var rec={date:new Date().toISOString(),mode:mode,timed:timed,first:firstTry,total:total,answered:answeredCount,unanswered:total-answeredCount,bySubj:perSubj,assigned:perAssigned};
@@ -268,7 +275,13 @@ function finishExam(timedOut){
  app.innerHTML=html;
 }
 /* ================= נקודות כניסה ================= */
-if(mode==='daily'||mode==='boost'){
+if(mode==='today'){
+ set=PLAN.build(12);timed=false;perSubj={alg:{f:0,t:0},geo:{f:0,t:0}};perAssigned={alg:0,geo:0};set.forEach(function(q){perAssigned[q.sid]++});perTopic={};idx=0;answers=null;
+ var pre=PLAN.preExam(),dd=PLAN.daysToExam();
+ var sub=pre?('מצב לפני מבחן: עוד '+dd+' ימים. יותר שאלות מהנושאים של המבחן.'):'שאלות מהחומר שנלמד, מותאמות אליך. אפשר ללחוץ על "עוד לא למדתי" בכל שאלה.';
+ app.innerHTML=hero('תרגול להיום',sub)+'<div class="card"><h3>מוכנים?</h3><p>'+set.length+' שאלות. אם טועים מקבלים רמז ומנסים שוב. שאלה שעוד לא למדת לא נחשבת טעות.</p><button class="btn" id="go" style="font-size:16px;padding:12px 26px">התחלה</button></div>';
+ document.getElementById('go').onclick=function(){renderPracticeQ()};
+}else if(mode==='daily'||mode==='boost'){
  var direct={daily:{n:4,title:'המשימה היומית',sub:'4 שאלות קצרות משני התחומים. משלימים וממשיכים עם היום.'},boost:{n:8,title:'חיזוק אישי מעורב',sub:'8 שאלות מנקודות החולשה שלך בשני התחומים.'}}[mode];
  if(mode==='boost'){var w=MIXED.weakTopics();if(!w.alg.length&&!w.geo.length){
   app.innerHTML=hero(direct.title,direct.sub)+'<div class="card"><h3>עדיין אין נקודות חולשה</h3><p>אחרי עוד קצת תרגול בשני התחומים נדע בדיוק מה לחזק. בינתיים אפשר מבחן מעורב רגיל.</p><a class="btn" href="exam.html">מבחן מעורב</a></div>';
