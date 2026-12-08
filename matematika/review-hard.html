@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>בדיקת שאלות (למיקי)</title>
+<style>body{font-family:system-ui,Arial;max-width:720px;margin:0 auto;padding:12px;background:#f6f4ee;color:#222}.q{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}.ok{color:#087f78;font-weight:700}.m{font-size:12px;color:#666}bdi{unicode-bidi:isolate}</style>
+<script src="shared/hard-bank.js"></script></head><body>
+<h2>שאלות קשות שנוצרו במערכת, לא מהמורים</h2>
+<p>עמוד לבדיקה שלך בלבד. השאלות <b>לא מוצגות לאביחי</b> עד שתאשר. התשובה הנכונה מסומנת בירוק. אם שאלה לא טובה, ציין את המספר שלה.</p>
+<div id="o"></div>
+<script>var H=window.HARD_BANK;document.querySelector('h2').insertAdjacentHTML('afterend','<p class="m">סטטוס: '+(H.held?'מוחזקות, לא מוצגות לאביחי':'מאושרות ופעילות')+' · '+H.questions.length+' שאלות</p>');
+function e(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+document.getElementById('o').innerHTML=H.questions.map(function(q,i){return '<div class="q"><div class="m">#'+(i+1)+' · '+(q.sid==='alg'?'אלגברה':'גאומטריה')+' · '+e(q.topic)+'</div><p><bdi>'+e(q.q)+'</bdi></p>'+q.opts.map(function(o,k){return '<div class="'+(k===q.correct?'ok':'')+'">'+(k===q.correct?'✓ ':'○ ')+'<bdi>'+e(o)+'</bdi></div>'}).join('')+'<div class="m" style="margin-top:6px"><bdi>'+e(q.explain)+'</bdi></div></div>'}).join('')</script></body></html>
