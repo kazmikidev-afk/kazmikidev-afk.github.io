@@ -233,7 +233,7 @@ function finishExam(timedOut){
    var w=perTopic[k].t-perTopic[k].f;if(w>0)wrong[parts[1]]=w;
   });
   if(timed)MIXED_TRACK.milestone(s,'quiz_complete',{correct:d.f,total:A,answered:d.t,unanswered:A-d.t,wrongByTopic:wrong});
-  else if(d.t)MIXED_TRACK.milestone(s,'practice_complete',{topic:'מעורב',set:mode==='today'?'today':mode==='daily'?'daily':mode==='boost'?'boost':'mixed',correct:d.f,total:d.t,wrongByTopic:wrong});
+  else if(d.t)MIXED_TRACK.milestone(s,'practice_complete',{topic:mode==='today'?'תרגול להיום':'מעורב',set:mode==='today'?'today':mode==='daily'?'daily':mode==='boost'?'boost':'mixed',correct:d.f,total:d.t,wrongByTopic:wrong});
  });
  var answeredCount=timed?answers.filter(function(a){return !!a}).length:total;
  var rec={date:new Date().toISOString(),mode:mode,timed:timed,first:firstTry,total:total,answered:answeredCount,unanswered:total-answeredCount,bySubj:perSubj,assigned:perAssigned};
