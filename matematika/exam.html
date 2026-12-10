@@ -274,13 +274,25 @@ function finishExam(timedOut){
  html+='<div class="card" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="exam.html">מבחן נוסף</a><a class="btn ghost" href="progress.html">ההתקדמות שלי</a><a class="btn ghost" href="index.html">לבית</a></div>';
  app.innerHTML=html;
 }
+function renderRefresher(done){
+ var svg='<svg viewBox="0 0 260 175" role="img" aria-label="משולש ABC מסובב, עם צלע תחתונה נטויה" style="display:block;width:min(100%,280px);margin:8px auto"><path d="M108 24 L34 108 L221 145 Z" fill="#e8f3f2" stroke="#087f78" stroke-width="2.5"/><g fill="#17302e" font-size="16" font-weight="600"><text x="104" y="18">A</text><text x="16" y="113">B</text><text x="237" y="148">C</text></g></svg>';
+ var items=[['ציירו גובה מהקודקוד <bdi dir="ltr">A</bdi> אל הצלע <bdi dir="ltr">BC</bdi>. איפה מסמנים את הזווית הישרה?',svg],['בשורה אחת: מה זה אנך?',''],['במשולש ישר זווית <bdi dir="ltr">DEF</bdi> הזווית הישרה בקודקוד <bdi dir="ltr">E</bdi>. מהי הצלע הארוכה ביותר, ולמה? הסבירו איך יודעים זאת מהנתון.',''],['פתרו את שתי המשוואות. כתבו את הפתרונות ובדקו אותם בעזרת הצבה.','<div dir="ltr" style="display:flex;gap:1.8em;justify-content:center;font-size:20px"><bdi>−x = −2</bdi><bdi>−x = 2</bdi></div>']];
+ var answers=['מורידים קטע ישר מ-<bdi dir="ltr">A</bdi> עד <bdi dir="ltr">BC</bdi>. מסמנים <bdi dir="ltr">90°</bdi> בנקודת המפגש על <bdi dir="ltr">BC</bdi>, לא בקודקוד <bdi dir="ltr">A</bdi>.', 'שני ישרים מאונכים זה לזה אם הם נפגשים בזווית של <bdi dir="ltr">90°</bdi>.','הצלע <bdi dir="ltr">DF</bdi> נמצאת מול הזווית הישרה. היא היתר, הצלע הארוכה ביותר במשולש ישר זווית.','פתרון ובדיקה בהצבה:<div dir="ltr" style="text-align:center;line-height:1.65;margin-top:6px"><div>−x = −2 &nbsp; → &nbsp; x = 2</div><div>−(2) = −2</div><div style="margin-top:8px">−x = 2 &nbsp; → &nbsp; x = −2</div><div>−(−2) = 2</div></div>'];
+ var label='<p style="color:#617371;font-size:13px">נוצר במערכת, לא מהמורים</p>';
+ var buttons='<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn" id="rgGo">להמשיך לתרגול הרגיל</button><button class="btn ghost" id="rgReview">לבדיקת התשובות</button></div>';
+ app.innerHTML=hero('אבחון ורענון קצר','4 משימות · כ-5 דקות · בלי רמזים')+'<section class="card">'+label+'<p>קחו דף ועיפרון. ענו לבד ושמרו את הבדיקה לסוף. האבחון לא משנה את הרמה או את הציון של התרגול הרגיל.</p><ol style="padding-inline-start:24px">'+items.map(function(item){return '<li style="margin:14px 0">'+item[0]+item[1]+'</li>'}).join('')+'</ol>'+buttons+'</section>';
+ document.getElementById('rgGo').onclick=done;
+ document.getElementById('rgReview').onclick=function(){app.innerHTML=hero('בדיקה ורענון','בדקו מה הצלחתם להסביר בלי רמז')+'<section class="card">'+label+'<ol style="padding-inline-start:24px">'+answers.map(function(a,i){return '<li style="margin:14px 0">'+a+(i===0?'<svg viewBox="0 0 260 175" role="img" aria-label="גובה מ-A לצלע BC, עם סימון זווית ישרה בנקודת המפגש" style="display:block;width:min(100%,280px);margin:8px auto"><path d="M108 24 L34 108 L221 145 Z" fill="#e8f3f2" stroke="#087f78" stroke-width="2.5"/><path d="M108 24 L89 119 M92 106 L105 109 L102 121" fill="none" stroke="#17302e" stroke-width="2"/><g fill="#17302e" font-size="16" font-weight="600"><text x="104" y="18">A</text><text x="16" y="113">B</text><text x="237" y="148">C</text></g></svg>':'')+'</li>'}).join('')+'</ol><p>אם משהו עדיין מבלבל, נסו להסביר שוב במילים שלכם לפני שממשיכים.</p><button class="btn" id="rgGo">להמשיך לתרגול הרגיל</button></section>';document.getElementById('rgGo').onclick=done;window.scrollTo(0,0)};
+}
+function refresherDay(d){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)==='2026-12-11'}
+
 /* ================= נקודות כניסה ================= */
 if(mode==='today'){
  set=PLAN.build(12);timed=false;perSubj={alg:{f:0,t:0},geo:{f:0,t:0}};perAssigned={alg:0,geo:0};set.forEach(function(q){perAssigned[q.sid]++});perTopic={};idx=0;answers=null;
  var pre=PLAN.preExam(),dd=PLAN.daysToExam();
  var sub=pre?('מצב לפני מבחן: עוד '+dd+' ימים. יותר שאלות מהנושאים של המבחן.'):'שאלות מהחומר שנלמד, מותאמות אליך. אפשר ללחוץ על "עוד לא למדתי" בכל שאלה.';
  app.innerHTML=hero('תרגול להיום',sub)+'<div class="card"><h3>מוכנים?</h3><p>'+set.length+' שאלות. אם טועים מקבלים רמז ומנסים שוב. שאלה שעוד לא למדת לא נחשבת טעות.</p><button class="btn" id="go" style="font-size:16px;padding:12px 26px">התחלה</button></div>';
- document.getElementById('go').onclick=function(){renderPracticeQ()};
+ document.getElementById('go').onclick=function(){var go=function(){renderPracticeQ();window.scrollTo(0,0)};if(refresherDay(new Date())){renderRefresher(go);window.scrollTo(0,0)}else go()};
 }else if(mode==='daily'||mode==='boost'){
  var direct={daily:{n:4,title:'המשימה היומית',sub:'4 שאלות קצרות משני התחומים. משלימים וממשיכים עם היום.'},boost:{n:8,title:'חיזוק אישי מעורב',sub:'8 שאלות מנקודות החולשה שלך בשני התחומים.'}}[mode];
  if(mode==='boost'){var w=MIXED.weakTopics();if(!w.alg.length&&!w.geo.length){
