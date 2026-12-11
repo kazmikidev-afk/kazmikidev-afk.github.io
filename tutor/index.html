@@ -46,6 +46,20 @@ nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-si
 .x{background:none;border:0;color:var(--mut);font:inherit;padding:8px 0}
 .hintbox{background:#1c2140;border-radius:14px;padding:10px 12px;margin:8px 0}
 .note{background:#14213a;border:1px solid #2a3f6e;border-radius:14px;padding:10px 12px;margin:10px 0;font-size:14px}
+#hist { margin-block: 10px; }
+#hist h1 {font-size:26px;line-height:1.15;margin:6px 0 10px} #hist h2{font-size:22px;line-height:1.25;margin:6px 0 12px} #hist h3{font-size:18px;line-height:1.3}
+#hist p,#hist li {overflow-wrap:anywhere} #hist .hh-row{display:flex;flex-wrap:wrap;gap:8px;margin:11px 0;align-items:center} #hist .mut{line-height:1.5}
+#hist .hh-grid{display:grid;gap:7px} #hist .hh-grid .btn{text-align:start} #hist .hh-grid .btn span{display:block}
+#hist .hh-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;margin-bottom:8px}
+#hist .hh-open{margin-block:10px;min-height:100px;resize:vertical} #hist .hh-check{display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content} #hist .hh-check input{width:20px;height:20px;accent-color:var(--c1)}
+#hist .hh-rule{border-block-end:1px solid var(--ln);padding-block:9px;margin-block:6px} #hist .hh-rule p{margin-block:4px}
+#hist .hh-source{border-inline-start:3px solid var(--c1);background:var(--bg);padding:10px;margin:8px 0;border-radius:7px} #hist .hh-map{margin:9px 0} #hist .hh-map svg{display:block;max-width:100%}
+#hist .hh-jump{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px} #hist .hh-jump button{padding:6px} #hist button[aria-current=step]{border-color:var(--c1);font-weight:800} #hist button:focus-visible,#hist summary:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+#hist .hh-warn {color:var(--warn)} #hist .hh-ans{white-space:pre-wrap} #hist progress{width:100%;accent-color:var(--c1);height:10px} #hist .hh-options{display:grid;gap:7px} #hist .hh-options .btn{text-align:start}
+#hist details>summary{min-height:44px;display:list-item;cursor:pointer} #hist input[type=number]{max-width:110px}
+@media print{body{background:white!important;color:black!important}.tag,nav,.hh-print-hide{display:none!important}#hist,#app{color:black!important;background:white!important;width:auto;max-width:none}#hist .card,#hist .hh-source{border:1px solid #bbb;background:white;color:black}#hist .mut{color:#444}#hist .hh-rule{break-inside:avoid}}
+#hist .btn.sel{border-color:var(--c1);background:#12383a;color:var(--c1)}
+
 </style></head><body>
 <div class="tag">גרסת ניסוי של מיקי בלבד. השאלות נוצרו על ידי המערכת ולא מהמורים. הנתונים נשמרים רק בטלפון הזה.</div>
 <div class="wrap" id="app"></div>
@@ -424,4 +438,129 @@ setTimeout(()=>{if(!S.bf){S.bf=1;S.dirty=S.dirty||{};S.sessions.forEach(s=>S.dir
   const items=D.sessions.map(s=>`<div class="mut" style="margin-top:6px"><b>${esc(s.tn||s.topic)}</b> · ${Math.round(s.dur/60)} דק׳</div>`+s.res.map(r=>{const q=qById(r.id);return `<div class="mut" style="margin:2px 0">${r.ok===true?'✓':r.ok===false?'✗':'·'} <bdi>${esc(q?q.q.replace(/\s+/g,' ').slice(0,48):r.id)}</bdi></div>`}).join('')).join('')+(D.ntn?`<div class="mut" style="margin-top:6px"><b>סימן "עוד לא למדתי":</b> ${D.nt.map(id=>{const q=qById(id);return `<div><bdi>${esc(q?(q.sub||'')+': '+q.q.replace(/\s+/g,' ').slice(0,40):id)}</bdi></div>`}).join('')}</div>`:'');
   rows.push(`<details style="padding:6px 0;border-top:1px solid rgba(255,255,255,.08)"><summary style="cursor:pointer;display:flex;justify-content:space-between"><span>${lab}</span><span class="mut">${D.mins} דק׳ · ${D.sessions.length} סבבים · ✓<bdi>${D.ok}</bdi> ✗<bdi>${D.wrong}</bdi>${D.ntn?' · עוד לא נלמד <bdi>'+D.ntn+'</bdi>':''}</span></summary>${items}</details>`)}
  el.insertAdjacentHTML('beforeend',`<div class="card" id="dayCard"><h3>יום אחר יום (14 ימים)</h3>${rows.join('')}<div class="mut" style="margin-top:8px">זמן = זמן פעיל בשאלות בלבד (עד 3 דקות לשאלה). שיעורי מורה וכרטיסי גילוי עוד לא נמדדים בזמן.</div></div>`)}}
+const HKEY='historyExam202612.v1';
+const safeDay=(d=new Date())=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(({type,value})=>[type,value]));return `${p.year}-${p.month}-${p.day}`};
+const fresh=()=>({marks:{},sessions:[],exam:null});
+const load=store=>{try{const x=JSON.parse(store.getItem(HKEY));return x&&Array.isArray(x.sessions)&&x.marks?x:fresh()}catch{return fresh()}};
+const duration=(ms)=>Math.max(0,Math.round(ms/1000));
+function activity(s){return {ts:s.ts,ex:'hist',topic:`prep26-${s.mode}`,tn:`היסטוריה: ${s.label}`,dur:s.dur,res:s.items.filter(r=>r.kind!=='pass').map(r=>({id:r.id,ok:r.kind==='auto'?r.ok:r.kind==='rubric'?(r.points===0?false:r.points===r.max?true:null):null,c:null,h:r.hint?1:0,t:r.sec||0}))}}
+function mergeDay(base,records,day){const own=records.filter(s=>s.day===day),sessions=[...(base.sessions||[]),...own.map(activity)].sort((a,b)=>a.ts-b.ts);const nt=[...new Set([...(base.nt||[]),...own.flatMap(s=>s.items.filter(r=>r.kind==='pass').map(r=>r.id))])];const res=sessions.flatMap(s=>s.res);return {...base,sessions,nt,n:res.length,ok:res.filter(r=>r.ok===true).length,wrong:res.filter(r=>r.ok===false).length,mins:Math.round(sessions.reduce((a,s)=>a+s.dur,0)/60),ntn:nt.length}}
+
+// History is a separate server-side source. Never submit to the tutor's default day bucket.
+function historyPayload(records,day){
+ const sess=records.filter(s=>s.day===day).map(s=>({...activity(s),tn:({summary:'היסטוריה: סיכום',cards:'היסטוריה: כרטיסיות',practice:'היסטוריה: דף תרגול',exam:'היסטוריה: מבחן דמה'}[s.mode]||'היסטוריה'),practice:{ready:s.items.filter(r=>r.kind==='ready').length,retry:s.items.filter(r=>r.kind==='retry').length},...(s.mode==='exam'?{results:{auto:s.items.filter(r=>r.kind==='auto'&&r.ok).length*2,autoMax:s.items.filter(r=>r.kind==='auto').length*2,open:s.items.filter(r=>r.kind==='rubric').reduce((n,r)=>n+r.points,0),openMax:s.items.filter(r=>r.kind==='rubric').reduce((n,r)=>n+r.max,0)}}:{})}));
+ const result=sess.flatMap(s=>s.res);return {sessions:sess,nt:[...new Set(records.filter(s=>s.day===day).flatMap(s=>s.items.filter(r=>r.kind==='pass').map(r=>r.id)))],n:result.length,ok:result.filter(r=>r.ok===true).length,wrong:result.filter(r=>r.ok===false).length,mins:Math.round(sess.reduce((n,s)=>n+s.dur,0)/60)};
+}
+function makeHistoryTransport({base,code,records,store,request=fetch}){
+ let route; const dirtyKey=HKEY+'.pending';let pending={};try{pending=JSON.parse(store.getItem(dirtyKey))||{}}catch{}
+ const remember=()=>{try{store.setItem(dirtyKey,JSON.stringify(pending))}catch{}};
+ const save=async day=>{
+  const rev=(pending[day]||0)+1;pending[day]=rev;remember();
+  try{
+   // Positive capability check before any writes; older servers must not receive this body.
+   if(!route){const res=await request(base+'/api/history/capabilities',{headers:{'X-Code':code()},cache:'no-store'});if(!res.ok)return false;const cap=await res.json();if(cap?.activity!=='history-v1')return false;route=base+'/api/history/activity'}
+   const response=await request(route,{method:'POST',headers:{'Content-Type':'application/json','X-Code':code()},body:JSON.stringify({day,data:historyPayload(records(),day)}),keepalive:true});
+   if(!response.ok||!(await response.json()).ok)return false;
+   if(pending[day]===rev){delete pending[day];remember()}return true;
+  }catch{return false}
+ };
+ let tail=Promise.resolve();const serial=day=>{tail=tail.then(()=>save(day));return tail};
+ return {save:serial,retry:()=>Object.keys(pending).map(serial)};
+}
+
+const map=`<figure class="hh-map"><svg role="img" aria-label="מפה סכמטית של חוף צפון אמריקה עם המושבות לאורך החוף האטלנטי" viewBox="0 0 340 220" width="100%" style="max-width:470px"><rect width="340" height="220" fill="#e7f2f5"/><path d="M0 0 H250 L247 24 L224 36 L208 52 L180 59 L164 74 L160 99 L142 115 L151 135 L121 155 L95 180 L105 220 H0 Z" fill="#e9eddc" stroke="#637663" stroke-width="2"/><path d="M246 18 L235 32 L216 45 L201 58 L176 66 L165 83 L160 102 L147 115 L151 132 L134 143 L120 156 L105 170" stroke="#965f37" stroke-width="9" stroke-linecap="round" fill="none"/><g fill="#251f21" text-anchor="middle" font-family="sans-serif" font-size="13"><text x="66" y="85">פנים היבשת</text><text x="262" y="119">האוקיינוס</text><text x="262" y="138">האטלנטי</text><text x="289" y="24">צפון</text><text x="289" y="43">↑</text><text x="206" y="207">רצועת 13 המושבות</text></g><path d="M278 202 h25" stroke="#965f37" stroke-width="7" stroke-linecap="round"/></svg><figcaption>מפה סכמטית לפי עמ׳ 37. אינה בקנה מידה.</figcaption></figure>`;
+
+function createHistory(data,host){
+ const {study,rounds,transfers,hints,mock,quiz,map}=data, {el,esc,store,onLog,onGoBack}=host;
+ let db=load(store),mode='home',topic=0,i=0,flash=false,slot=null,practiceSet=[],shown=new Set(),verify=false,syncStatus='',cacheOk=true,reviewLock=false;
+ let startTime=Date.now(),active=0,seen=new Set(),answer='',paper=false,hint=false,reveal=false,finished=false;
+ const questions=rounds.map((r,k)=>[...r.qs.map((q,j)=>({...q,id:`hh-p${k}-${j}`,hint:hints[k][j]})),{...transfers[k].q,id:`hh-p${k}-5`,hint:transfers[k].hint}]);
+ const exam=[...quiz.map((q,k)=>({...q,id:`hh-xmc-${k}`,points:2})),...mock.map((q,k)=>({...q,id:`hh-xopen-${k}`}))];
+ const max=exam.reduce((a,q)=>a+q.points,0);
+ function save(){try{const e=db.exam;const slim=e?{...e,answers:Object.fromEntries(Object.entries(e.answers).map(([k,v])=>[k,{...(Number.isInteger(v.choice)?{choice:v.choice}:{}),...(v.paper?{paper:true}:{})}]))}:null;store.setItem(HKEY,JSON.stringify({...db,exam:slim}));cacheOk=true}catch{cacheOk=false}}
+ function goodTime(){return Math.max(0,Math.min(Date.now()-startTime,180000))}
+ function log(event){const record={ts:Date.now(),day:safeDay(),...event};db.sessions.push(record);save();syncStatus='שולח למעקב…';Promise.resolve(onLog(record.day)).then(ok=>{syncStatus=ok==='preview'?'הדגמת דיווח בלבד. לא נשלחו נתונים.':ok?'סונכרן למעקב':'נשמר במכשיר; הסנכרון ינסה שוב.';const target=el.querySelector('#hh-sync');if(target)target.textContent=syncStatus}).catch(()=>{syncStatus='הסנכרון לא הצליח כרגע.';const target=el.querySelector('#hh-sync');if(target)target.textContent=syncStatus});return record}
+ const btn=(a,t,c='btn',extra='')=>`<button type="button" class="${c}" data-hh="${a}" ${extra}>${t}</button>`;
+ const header=(h,sub='')=>`<div class="hero"><small>היסטוריה · 18 בדצמבר</small><h1>${h}</h1>${sub?`<div>${sub}</div>`:''}</div>`;
+ const card=(html)=>`<section class="card">${html}</section>`;
+ const row=(...a)=>`<div class="hh-row hh-print-hide">${a.join('')}</div>`;
+ const foot=()=>`<p class="mut hh-print-hide">נוצר במערכת, לא מהמורים. ${cacheOk?'טקסט התשובות נשאר כאן עד סגירה או רענון.':'לא ניתן לשמור במכשיר בדפדפן הזה.'}</p>`;
+ const isMarked=(q,s)=>q.opts?Number.isInteger(s?.choice):Boolean(s?.text?.trim()||s?.paper);
+ const prompt=q=>`${q.map?map:''}${q.source?`<blockquote class="hh-source">${esc(q.source)}</blockquote>`:''}<p><strong>${esc(q.prompt||q.q)}</strong></p>`;
+ const stateStarted=()=>{startTime=Date.now();active=0;seen=new Set()};
+ function capture(){active+=goodTime();startTime=Date.now()}
+ function endStudy(){capture();if(seen.size){log({mode,label:mode==='summary'?`סיכום, ${study[topic].title}`:`כרטיסיות, ${study[topic].title}`,dur:duration(active),items:[]})}mode='home';i=0;flash=false}
+ function startPractice(k,onlyRetry=false){topic=k;practiceSet=onlyRetry?questions[k].filter(q=>db.marks[q.id]==='retry'):questions[k];if(!practiceSet.length)return;i=0;slot=[];resetQ();mode='practice'}
+ function resetQ(){answer='';paper=false;hint=false;reveal=false;startTime=Date.now()}
+ function pmark(kind){const q=practiceSet[i];slot.push({id:q.id,kind,hint,sec:duration(goodTime())});db.marks[q.id]=kind;save();if(i<practiceSet.length-1){i++;resetQ();return}log({mode:'practice',label:`דף תרגול, ${study[topic].title}`,dur:slot.reduce((n,x)=>n+x.sec,0),items:slot});mode='practiceEnd'}
+ function begin(timed){db.exam={i:0,ts:Date.now(),end:timed?Date.now()+35*60000:null,answers:{},graded:{},ticks:{},done:false,report:false};save();startTime=Date.now();mode='exam';verify=false}
+ function examTick(){const e=db.exam;e.ticks[e.i]=Math.min(600,(e.ticks[e.i]||0)+duration(goodTime()));save();startTime=Date.now()}
+ function examMove(k){examTick();db.exam.i=k;save();verify=false}
+ function examFinish(){examTick();db.exam.done=true;save();mode='review';i=0;verify=false}
+ function submit(){const e=db.exam;if(e.report||reviewLock)return;reviewLock=true;const items=exam.map((q,j)=>q.opts?{id:q.id,kind:'auto',ok:e.answers[j]?.choice===q.correct,sec:e.ticks[j]||0}:{id:q.id,kind:'rubric',points:e.graded[j],max:q.points,sec:e.ticks[j]||0});const auto=items.filter(x=>x.kind==='auto'&&x.ok).length*2,open=items.filter(x=>x.kind==='rubric').reduce((a,x)=>a+x.points,0);e.report=true;log({mode:'exam',label:`מבחן דמה (בדיקה משולבת: ${auto+open} מתוך ${max}, מתוכן ${open} נק׳ בבדיקה עצמית)`,dur:items.reduce((n,x)=>n+x.sec,0),items});reviewLock=false;mode='results'}
+ function home(){const t=db.sessions.filter(s=>s.day===safeDay());const units=study.map((s,k)=>card(`<h3>${s.title}</h3><div class="mut">חוברת, עמ׳ ${s.ref}</div>${row(btn('sum'+k,'סיכום'),btn('flash'+k,'כרטיסיות'),btn('sheet'+k,'דף תרגול'),questions[k].some(q=>db.marks[q.id]==='retry')?btn('retryUnit'+k,'לחזור לשאלות לחיזוק'):'')}`)).join('');return header('הכנה למבחן בהיסטוריה','מתחילים בחזרה קצרה, פותרים דף תרגול, ואז עושים מבחן דמה.')+units+card(`<h3>מבחן דמה</h3><p class="mut">12 שאלות, 35 דקות, ניתוח מקור וקריאת מפה.</p>${btn('exam',db.exam?(db.exam.report?'לתוצאות המבחן':db.exam.done?'להמשיך לבדוק':'להמשיך את המבחן'):'למבחן הדמה','big')}`)+card(`<h3>ההתקדמות שלי</h3><p>${Object.keys(db.marks).length?`${Object.values(db.marks).filter(x=>x!=='pass').length} שאלות תרגול שסומנו אחרי בדיקה`:'לא סומנו עדיין שאלות תרגול'}. ${t.length?`היום השלמת ${t.length} פעילויות.`:''}</p>${btn('progress','היסטוריית הפעילות')}`)+card(`<p class="mut">מבוסס על החוברת, עמ׳ 21 עד 39. המחברת שבמיקוד עדיין לא נבדקה; בחלק האמריקאי החוברת מכסה את המושבות וההתיישבות.</p>`)+(host.preview?'':row(btn('install','הוסף לדף הבית'),btn('back','חזרה למורה')))}
+ function summaries(){const s=study[topic];return header(s.title,'סיכום קצר · עמ׳ '+s.ref)+card(`<ul>${s.bullets.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mut">סגרו את הסיכום והסבירו רעיון אחד במילים שלכם.</p>`)+row(btn('endStudy','סיימתי לקרוא','big'),btn('flashFrom','לעבור לכרטיסיות'))}
+ function cards(){const s=study[topic],q=s.cards[i];return header(s.title,'כרטיסיות · '+(i+1)+' מתוך '+s.cards.length)+card(`<h2>${esc(q[0])}</h2>${flash?`<p>${esc(q[1])}</p>`:'<p class="mut">נסו להגיד את התשובה לפני שהופכים.</p>'}${btn('flip',flash?'להסתיר את התשובה':'להפוך את הכרטיס','big',`aria-expanded="${flash}"`)}${row(i>0?btn('prevCard','הקודם'):'',i+1<s.cards.length?btn('nextCard','הבא'):btn('endStudy','סיימתי כרטיסיות'),btn('home','חזרה'))}`)}
+ function sheet(){const s=study[topic];return header(s.title,'דף תרגול · 6 שאלות פתוחות')+card(`<p>מומלץ להתחיל בלי הסיכום. אפשר לענות במכשיר או על דף; רמז זמין בכל שאלה.</p>${questions[topic].map((q,j)=>`<div class="hh-rule"><h3>${j+1}. ${esc(q.title)}</h3>${prompt(q)}</div>`).join('')}`)+row(btn('startPractice','להתחיל תרגול','big'),host.preview?'':btn('print','הדפסת הדף'),btn('home','חזרה'))}
+ function practice(){const q=practiceSet[i];return header(study[topic].title,`דף תרגול · שאלה ${i+1} מתוך ${practiceSet.length}`)+card(`<progress aria-label="התקדמות בתרגול" value="${i+1}" max="${practiceSet.length}"></progress><h2>${esc(q.title)}</h2>${prompt(q)}<label for="hh-answer">התשובה שלי</label><textarea id="hh-answer" class="in hh-open" maxlength="1500" placeholder="כתבו במילים שלכם" ${reveal?'readonly':''}>${esc(answer)}</textarea>${!reveal?`<label class="hh-check"><input type="checkbox" id="hh-paper" ${paper?'checked':''}> עניתי על דף</label>${row(btn('reveal','לבדיקה עצמית','btn',(!answer.trim()&&!paper)?'disabled':''),btn('hint',hint?'להסתיר רמז':'רמז','btn',`aria-expanded="${hint}"`))}${hint?`<div class="hintbox">${esc(q.hint)}</div>`:''}${row(btn('notTaught','עוד לא למדתי את זה'))}`:`<div class="hintbox"><h3>תשובה לדוגמה</h3><p>${esc(q.key)}</p><p class="mut">חוברת, עמ׳ ${q.ref}</p></div>${row(btn('ready','הסברתי בעצמי'),btn('retry','צריך לחזק'))}`}`)+row(btn('home','חזרה'))}
+ function intro(){return header('מבחן דמה','35 דקות · ללא רמזים')+card(`<p>4 שאלות בחירה ו־8 שאלות פתוחות, ${max} נקודות אפשריות. שאלות הבחירה נבדקות אוטומטית; לפתוחות תקבלו מפתח וניקוד לבדיקה עצמית.</p><p>אפשר לדלג ולחזור. הטיימר לא סוגר את המבחן.</p>${btn('timed','להתחיל עם טיימר','big')}${row(btn('untimed','בלי טיימר'),btn('home','חזרה'))}`)}
+ function timedText(){const e=db.exam;if(!e?.end)return '';const s=Math.max(0,Math.ceil((e.end-Date.now())/1000));return s?`נותרו <bdi dir="ltr">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</bdi>`:'הזמן הסתיים. אפשר להמשיך.'}
+ function examPage(){const e=db.exam,j=e.i,q=exam[j],a=e.answers[j]||{},cnt=exam.filter((x,k)=>isMarked(x,e.answers[k])).length;return header('מבחן דמה',`שאלה ${j+1} מתוך ${exam.length}`)+card(`<div class="hh-count"><span>${q.points} נק׳</span><span id="hh-clock" role="timer">${timedText()}</span></div>${q.title?`<h2>${esc(q.title)}</h2>`:''}${prompt(q)}${q.opts?`<div class="hh-options">${q.opts.map((x,k)=>btn('choice'+k,esc(x),`btn ${a.choice===k?'sel':''}`,`aria-pressed="${a.choice===k}"`)).join('')}</div>`:`<label for="hh-answer">התשובה שלי</label><textarea id="hh-answer" class="in hh-open" maxlength="1500">${esc(a.text||'')}</textarea><label class="hh-check"><input id="hh-paper" type="checkbox" ${a.paper?'checked':''}> עניתי על דף</label>`}${row(j<exam.length-1?btn('q'+(j+1),'לשאלה הבאה'):btn('verify','סיימתי'),j>0?btn('q'+(j-1),'לקודמת'):'')}<div class="hh-jump hh-print-hide" aria-label="בחירת שאלה">${exam.map((x,k)=>btn('q'+k,String(k+1),'btn',`${k===j?'aria-current="step"':''} aria-label="שאלה ${k+1}${isMarked(x,e.answers[k])?', נענתה':''}"`)).join('')}</div>${row(j<exam.length-1?btn('verify','לסיים את המבחן'):'',btn('pause','לעצור ולהמשיך אחר כך'))}${verify?`<div class="note"><p>ענית על ${cnt} מתוך ${exam.length}. אחרי הסיום המפתח ייפתח ולא יהיה אפשר לשנות תשובות בניסיון הזה.</p>${row(btn('finish','לסיים ולפתוח את המפתח'),btn('cancel','להמשיך לענות'))}</div>`:''}`)}
+ function review(){const e=db.exam,q=exam[i],a=e.answers[i]||{},count=exam.filter((x,j)=>!x.opts&&Number.isInteger(e.graded[j])).length;return header('בדיקת המבחן',`שאלה ${i+1} מתוך ${exam.length}`)+card(`${q.title?`<h2>${esc(q.title)}</h2>`:''}${prompt(q)}${q.opts?`<p>סימנת: ${Number.isInteger(a.choice)?esc(q.opts[a.choice]):'לא נענתה'}</p><div class="hintbox"><b>תשובה נכונה: ${esc(q.opts[q.correct])}</b><p>${esc(q.explain)}</p></div>`:`<p class="hh-ans">${a.text?.trim()?`כתבת: ${esc(a.text)}`:a.paper?'השוו למה שכתבתם על הדף.':'לא סומנה תשובה.'}</p><div class="hintbox"><h3>מפתח לבדיקה</h3><p>${esc(q.key)}</p></div><label for="hh-points">ניקוד עצמי (0 עד ${q.points})</label> <input class="in" id="hh-points" type="number" inputmode="numeric" min="0" max="${q.points}" value="${e.graded[i]??''}" ${e.report?'disabled':''}>`}<p class="mut">חוברת, עמ׳ ${q.ref}</p>${row(i>0?btn('r'+(i-1),'לקודמת'):'',i+1<exam.length?btn('r'+(i+1),'לשאלה הבאה'):'')}${i+1===exam.length&&!e.report?`<p class="mut">נבדקו <span id="hh-graded-count">${count}</span> מתוך ${mock.length} פתוחות. כדי לחשב תוצאה מלאה, יש לסמן ניקוד לכל השאלות הפתוחות.</p>${btn('report','לחשב ולשמור תוצאה','big',count!==mock.length?'disabled':'')}`:''}${row(btn('home','חזרה'))}`)}
+ function reportPage(){const e=db.exam,a=quiz.reduce((n,q,j)=>n+Number(e.answers[j]?.choice===q.correct)*2,0),p=Object.values(e.graded).reduce((n,v)=>n+v,0);return header('המבחן הסתיים','תוצאות הניסיון הזה')+card(`<h2>${a+p} מתוך ${max}</h2><p>בחירה, בדיקה אוטומטית: ${a} מתוך ${quiz.length*2}.</p><p>פתוחות, בדיקה עצמית: ${p} מתוך ${max-quiz.length*2}.</p><p>בחר תשובה אחת חלקית וכתוב אותה שוב מהזיכרון.</p><p class="mut" id="hh-sync" role="status">${esc(syncStatus)}</p>${row(btn('r0','למפתח התשובות'),btn('new','מבחן חדש'),btn('home','חזרה'))}`)}
+ function progress(){return header('ההתקדמות שלי')+card((db.sessions.length?db.sessions.slice(-15).reverse().map(x=>`<div class="hh-rule"><strong>${esc(x.label)}</strong><div class="mut">${esc(new Date(x.ts).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}))} · ${Math.max(1,Math.round(x.dur/60))} דק׳ משוערות</div></div>`).join(''):'<p>עוד לא נרשמו פעילויות.</p>')+`<p class="mut" id="hh-sync" role="status">${esc(syncStatus)}</p>`)+row(btn('home','חזרה'))}
+ function render(){
+  el.innerHTML=`<main id="hist" aria-label="הכנה בהיסטוריה">${({home,summaries,cards,sheet,practice,practiceEnd:()=>header('סיימת את דף התרגול')+card(`<p>${slot.filter(x=>x.kind==='retry').length} שאלות סומנו לחיזוק. מה עזר יותר: לכתוב מהזיכרון, להשתמש ברמז, או לחזור למקור?</p><p class="mut" id="hh-sync" role="status">${esc(syncStatus)}</p>${btn('home','לחזור להכנה','big')}`),intro,exam:examPage,review,results:reportPage,progress})[mode]()}${foot()}</main>`;
+  el.querySelectorAll('[data-hh]').forEach(b=>b.onclick=()=>act(b.dataset.hh));
+  const ta=el.querySelector('#hh-answer'),ck=el.querySelector('#hh-paper'),pi=el.querySelector('#hh-points');
+  if(ta&&!ta.readOnly)ta.oninput=()=>{if(mode==='practice'){answer=ta.value;el.querySelector('[data-hh="reveal"]').disabled=!answer.trim()&&!paper}else{const e=db.exam,j=e.i;e.answers[j]={...(e.answers[j]||{}),text:ta.value};save()}};
+  if(ck)ck.onchange=()=>{if(mode==='practice'){paper=ck.checked;el.querySelector('[data-hh="reveal"]').disabled=!answer.trim()&&!paper}else{const e=db.exam,j=e.i;e.answers[j]={...(e.answers[j]||{}),paper:ck.checked};save()}};
+  if(pi&&!pi.disabled)pi.oninput=()=>{const v=pi.valueAsNumber,ok=Number.isInteger(v)&&v>=0&&v<=exam[i].points;if(ok)db.exam.graded[i]=v;else delete db.exam.graded[i];save();const n=exam.filter((q,j)=>!q.opts&&Number.isInteger(db.exam.graded[j])).length,b=el.querySelector('[data-hh=report]'),c=el.querySelector('#hh-graded-count');if(b)b.disabled=n!==mock.length;if(c)c.textContent=String(n)};
+ }
+ function act(a){
+  if(a==='back'){onGoBack();return}
+  if(a==='install'){if(window._dp){window._dp.prompt();window._dp=null}else alert('בכרום: תפריט שלוש נקודות ואז הוסף למסך הבית. באייפון: שיתוף ואז הוסף למסך הבית.');return}
+  if(a==='print'){if(host.preview){alert('הדפסה זמינה בגרסת האפליקציה.');return}window.print();return}
+  if(a==='home'){if(mode==='cards'||mode==='summaries')endStudy();else mode='home'}
+  else if(/^sum\d$/.test(a)){topic=+a.at(-1);mode='summaries';stateStarted();seen.add(0)}
+  else if(/^flash\d$/.test(a)||a==='flashFrom'){if(a==='flashFrom')endStudy();else topic=+a.at(-1);i=0;flash=false;mode='cards';stateStarted()}
+  else if(a==='flip'){if(!flash){seen.add(i);capture()}flash=!flash}
+  else if(a==='nextCard'||a==='prevCard'){i+=a==='nextCard'?1:-1;flash=false}
+  else if(a==='endStudy')endStudy();
+  else if(/^sheet\d$/.test(a)){topic=+a.at(-1);mode='sheet'}
+  else if(a==='startPractice')startPractice(topic);
+  else if(/^retryUnit\d$/.test(a))startPractice(+a.at(-1),true);
+  else if(a==='hint'){hint=!hint}
+  else if(a==='reveal'&&(answer.trim()||paper)){reveal=true}
+  else if(a==='notTaught')pmark('pass');else if(a==='ready'||a==='retry')pmark(a);
+  else if(a==='exam'){const e=db.exam;mode=!e?'intro':e.report?'results':e.done?'review':'exam';if(mode==='exam')startTime=Date.now()}
+  else if(a==='new')mode='intro';
+  else if(a==='timed'||a==='untimed')begin(a==='timed');
+  else if(/^choice\d$/.test(a)){const e=db.exam,j=e.i;e.answers[j]={choice:+a.at(-1)};save()}
+  else if(/^q\d+$/.test(a))examMove(+a.slice(1));
+  else if(a==='verify'||a==='cancel')verify=a==='verify';
+  else if(a==='pause'){examTick();mode='home'}
+  else if(a==='finish')examFinish();
+  else if(/^r\d+$/.test(a)){i=+a.slice(1);mode='review'}
+  else if(a==='report'){if(mock.every((_,j)=>Number.isInteger(db.exam.graded[j+quiz.length])))submit()}
+  else if(a==='progress')mode='progress';
+  render();if(!['flip','hint','reveal','verify','cancel'].includes(a)&&!a.startsWith('choice')){const h=el.querySelector('h1');h.tabIndex=-1;h.focus()}
+ }
+ const update=()=>{const c=el.querySelector('#hh-clock');if(c)c.innerHTML=timedText()};
+ const clock=setInterval(update,1000);return {render,close:()=>clearInterval(clock),records:()=>db.sessions.slice()};
+}
+
+
+{
+let hc=null;
+const oldHome=renderHome;
+renderHome=function(){oldHome();if(PLAN?.historyPrep!==true)return;const a=$('#app'), b=document.createElement('button');b.type='button';b.className='opt';b.id='historyPrep';b.textContent='הכנה למבחן בהיסטוריה';b.onclick=openHistory;const chart=a.querySelector('.hero');if(chart)chart.after(b);else a.prepend(b)};
+async function openHistory(){
+ const a=$('#app');a.innerHTML='<div class="card" role="status">טוען תרגול בהיסטוריה…</div>';
+ try{const r=await fetch(API+'/api/history/content',{headers:{'X-Code':CODE},cache:'no-store'});if(!r.ok)throw Error();const bank=await r.json();if(a.textContent!=='טוען תרגול בהיסטוריה…')return;
+ const tr=makeHistoryTransport({base:API,code:()=>CODE,records:()=>load(localStorage).sessions,store:localStorage});hc?.close();hc=createHistory({...bank,map},{el:a,esc,store:localStorage,onLog:d=>tr.save(d),onGoBack:()=>{hc.close();hc=null;renderHome()}});hc.render();void tr.retry();
+ }catch{if(a.textContent!=='טוען תרגול בהיסטוריה…')return;a.innerHTML='<div class="card" role="status">תרגול ההיסטוריה לא זמין כרגע.</div><button type="button" class="btn" id="histBack">חזרה למורה</button>';a.querySelector('#histBack').onclick=renderHome;}}
+for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>{hc?.close();hc=null;},true);
+}
+
 </script></body></html>
