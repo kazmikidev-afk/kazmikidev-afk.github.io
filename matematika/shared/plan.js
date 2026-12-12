@@ -18,7 +18,7 @@ function isExam(q){return (EXAM[q.sid]||[]).indexOf(q.topic)>=0}
 function lvl(q){var v=LV[q.diff];return v==null?1:v}
 function pool(){
  var s=st(),B=window.MIXED_BANK,qs=B.questions.slice();
- var H=window.HARD_BANK;if(H&&H.held===false)qs=qs.concat(H.questions);
+ var H=window.HARD_BANK;if(H&&H.held===false)qs=qs.concat(H.questions.filter(function(q){return !/^hardalg(?:19|2[0-3])$/.test(q.id)}));
  return qs.filter(function(q){return isTaught(q)&&!s.nt[q.id]&&(s.ntt[tk(q)]||0)<2});
 }
 function weakSet(){var w=window.MIXED.weakTopics(),o={};w.alg.forEach(function(t){o['alg:'+t.id]=1});w.geo.forEach(function(t){o['geo:'+t.id]=1});return o}

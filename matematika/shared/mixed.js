@@ -12,7 +12,9 @@ function algWrong(q){var st=rd('algebrika-v3',null)||{};st.attempts=st.attempts|
 function algRight(q){var st=rd('algebrika-v3',null)||{};st.answers=st.answers||{};st.answers[q.id]=true;wr('algebrika-v3',st)}
 function algHint(q,n){var st=rd('algebrika-v3',null)||{};st.hints=st.hints||{};st.hints[q.id]=(st.hints[q.id]||0)+(n||1);wr('algebrika-v3',st)}
 /* --- כתיבה במבנה הילידי של גאומטריקה --- */
-function geoFinish(q,wrongClicks,hints){var gs=rd('geometrika-progress-v2',null)||{};gs.answers=gs.answers||{};var old=gs.answers[q.id]||{id:q.id,topic:q.topic,difficulty:q.diffEn,attempts:0,correct:0,hints:0};old.attempts++;old.correct++;old.hints+=hints;old.last=new Date().toISOString();gs.answers[q.id]=old;wr('geometrika-progress-v2',gs)}
+function geoFinish(q,wrongClicks,hints){var gs=rd('geometrika-progress-v2',null)||{};gs.answers=gs.answers||{};var old=gs.answers[q.id]||{id:q.id,topic:q.topic,difficulty:q.diffEn,attempts:0,correct:0,hints:0};old.attempts++;old.correct++;old.hints+=hints;old.last=new Date().toISOString();gs.answers[q.id]=old;wr('geometrika-progress-v2',gs);
+ var stats=rd('matematika-geo-first-v1',null)||{};var first=stats[q.topic]||{a:0,c:0};
+ first.a++;if(wrongClicks===0)first.c++;stats[q.topic]=first;wr('matematika-geo-first-v1',stats)}
 /* --- נקודות חולשה (אותם כללים כמו בעמוד ההתקדמות) --- */
 function weakTopics(){
  var out={alg:[],geo:[]};
@@ -21,6 +23,7 @@ function weakTopics(){
  Object.keys(per).forEach(function(t){if(per[t].s>=3&&per[t].c/per[t].s<0.7)out.alg.push({id:t,acc:Math.round(per[t].c/per[t].s*100)})});}
  var gs=rd('geometrika-progress-v2',null)||{};var ans=gs.answers||{};var gp={};
  Object.keys(ans).forEach(function(id){var r=ans[id];if(!r||!r.topic)return;gp[r.topic]=gp[r.topic]||{a:0,c:0};gp[r.topic].a+=r.attempts||0;gp[r.topic].c+=r.correct||0});
+ var firstGeo=rd('matematika-geo-first-v1',null)||{};Object.keys(firstGeo).forEach(function(t){gp[t]=firstGeo[t]});
  Object.keys(gp).forEach(function(t){if(gp[t].a>=2&&gp[t].c/gp[t].a<0.7)out.geo.push({id:t,acc:Math.round(gp[t].c/gp[t].a*100)})});
  return out;
 }

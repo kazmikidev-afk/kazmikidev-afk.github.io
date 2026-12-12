@@ -36,8 +36,8 @@
 <script src="shared/alg-qmap.js"></script>
 <script src="shared/mixed-bank.js"></script>
 <script src="shared/hard-bank.js"></script>
-<script src="shared/mixed.js"></script>
-<script src="shared/plan.js"></script>
+<script src="shared/mixed.js?v=20261212"></script>
+<script src="shared/plan.js?v=20261212"></script>
 <script src="shared/telemetry.js"></script>
 <script src="shared/shell.js" data-subject="home" data-prefix=""></script>
 <script>
@@ -241,7 +241,8 @@ function finishExam(timedOut){
  if(mode==='daily')MIXED.saveMission({done:true,first:firstTry,total:total});
  var pct=Math.round(firstTry/total*100);
  var weakSess=Object.keys(perTopic).filter(function(k){return perTopic[k].f<perTopic[k].t}).slice(0,5).map(function(k){return topicTitle[k]||k});
- var html=hero(timed?'סיכום מבחן':'סיכום תרגול','')
+ var todaySummary=mode==='today';
+ var html=todaySummary?hero('סיכום תרגול להיום','')+'<div class="card"><h3>סיימת את התרגול</h3>'+(!weakSess.length?'<p>לא סומן נושא לחזרה בסבב הזה. בפעם הבאה אפשר להמשיך לנושא הבא.</p>':'<p>בתרגול הבא כדאי להתחיל מהנושאים האלה.</p>')+'</div>':hero(timed?'סיכום מבחן':'סיכום תרגול','')
   +'<div class="card" style="text-align:center"><p style="font-size:14px;color:#617371">'+(timed?'תשובות נכונות':'בנסיון הראשון')+(timedOut?' · הסתיים הזמן':'')+'</p><div style="font-family:\'Secular One\';font-size:44px;color:#087f78"><bdi dir="ltr">'+firstTry+' / '+total+'</bdi></div>'
   +'<p style="font-size:14px;color:#617371">'+pct+'% · הנקודות והרצף מתעדכנים אוטומטית</p></div>'
   +'<div class="sect">ציון לפי תחום</div><div class="card">'
@@ -255,7 +256,7 @@ function finishExam(timedOut){
     +'</div></div><b><bdi dir="ltr">'+d.f+'/'+A+'</bdi></b></div>'}).join('')
   +'</div>';
  if(weakSess.length){
-  html+='<div class="sect">כדאי לחזק</div><div class="card">'+weakSess.map(function(t){return '<div class="sumrow"><div class="nm">'+esc(t)+'</div></div>'}).join('')+'<a class="btn ghost" href="exam.html?mode=boost">חיזוק נקודתי עכשיו</a></div>';
+  html+='<div class="sect">'+(todaySummary?'נושאים לחזרה':'כדאי לחזק')+'</div><div class="card">'+weakSess.map(function(t){return '<div class="sumrow"><div class="nm">'+esc(t)+'</div></div>'}).join('')+'<a class="btn ghost" href="exam.html?mode=boost">חיזוק נקודתי עכשיו</a></div>';
  }
  if(timed){
   var unans=[];for(var ui=0;ui<set.length;ui++){if(!answers[ui])unans.push(set[ui])}
